@@ -1,0 +1,790 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Premium Certificate Generator | Fortune 500 Style</title>
+    <!-- Google Fonts for Corporate UI and Certificate Canvas -->
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,500&display=swap" rel="stylesheet">
+    <style>
+        /* ==========================================================================
+           BASE STYLES & VARIABLES
+           ========================================================================== */
+        :root {
+            --primary-navy: #0A1128;
+            --royal-blue: #003366;
+            --premium-gold: #D4AF37;
+            --light-gold: #F3E5AB;
+            --white: #FFFFFF;
+            --gray-light: #F4F7F6;
+            --gray-text: #555555;
+            --shadow-md: 0 10px 30px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 20px 40px rgba(10, 17, 40, 0.2);
+            --radius-md: 12px;
+            --radius-lg: 20px;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background: linear-gradient(135deg, var(--gray-light) 0%, #E2E8F0 100%);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            color: var(--primary-navy);
+        }
+
+        /* ==========================================================================
+           UI GENERATOR COMPONENT
+           ========================================================================== */
+        .app-wrapper {
+            width: 100%;
+            max-width: 500px;
+            background: var(--white);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-lg);
+            overflow: hidden;
+            position: relative;
+            z-index: 10;
+        }
+
+        .header {
+            background: var(--primary-navy);
+            padding: 40px 30px;
+            text-align: center;
+            position: relative;
+        }
+
+        .header::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--premium-gold);
+        }
+
+        .logo-placeholder {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, var(--premium-gold), #B8860B);
+            margin: 0 auto 15px;
+            border-radius: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            transform: rotate(45deg);
+        }
+
+        .logo-placeholder span {
+            transform: rotate(-45deg);
+            color: var(--white);
+            font-weight: 800;
+            font-size: 24px;
+        }
+
+        .header h1 {
+            color: var(--white);
+            font-size: 24px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .header p {
+            color: var(--light-gold);
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .form-container {
+            padding: 40px 30px;
+        }
+
+        .input-group {
+            margin-bottom: 25px;
+            position: relative;
+        }
+
+        .input-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--gray-text);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #E2E8F0;
+            border-radius: var(--radius-md);
+            font-family: 'Montserrat', sans-serif;
+            font-size: 16px;
+            color: var(--primary-navy);
+            transition: all 0.3s ease;
+            background: #F8FAFC;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: var(--royal-blue);
+            background: var(--white);
+            box-shadow: 0 0 0 4px rgba(0, 51, 102, 0.1);
+        }
+
+        .btn-generate {
+            width: 100%;
+            padding: 18px;
+            background: linear-gradient(135deg, var(--royal-blue) 0%, var(--primary-navy) 100%);
+            color: var(--white);
+            border: none;
+            border-radius: var(--radius-md);
+            font-size: 16px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-top: 10px;
+        }
+
+        .btn-generate:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(0, 51, 102, 0.3);
+        }
+
+        .btn-generate:active {
+            transform: translateY(0);
+        }
+
+        /* Canvas is hidden in the UI */
+        canvas {
+            display: none;
+        }
+
+        /* ==========================================================================
+           OVERLAY & ANIMATIONS
+           ========================================================================== */
+        .overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(10, 17, 40, 0.9);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 0.4s ease;
+        }
+
+        .overlay.active {
+            display: flex;
+            opacity: 1;
+        }
+
+        .success-message {
+            color: var(--white);
+            text-align: center;
+            font-size: 28px;
+            font-weight: 700;
+            margin-top: 20px;
+            animation: slideUp 0.5s ease forwards;
+        }
+        
+        .success-sub {
+            color: var(--premium-gold);
+            font-size: 16px;
+            margin-top: 10px;
+            animation: slideUp 0.6s ease forwards;
+        }
+
+        .loader {
+            border: 4px solid rgba(255, 255, 255, 0.1);
+            border-left-color: var(--premium-gold);
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+        }
+
+        /* Confetti particles */
+        .confetti {
+            position: absolute;
+            width: 10px;
+            height: 20px;
+            background-color: var(--premium-gold);
+            opacity: 0;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+        @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes fall {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Main Application UI -->
+    <div class="app-wrapper">
+        <div class="header">
+            <div class="logo-placeholder">
+                <span>L</span>
+            </div>
+            <h1>Certificate Portal</h1>
+            <p>Lean Manufacturing training Certificate</p>
+        </div>
+
+        <div class="form-container">
+            <div class="input-group">
+                <label for="name">Employee Full Name</label>
+                <input type="text" id="name" placeholder="e.g. Jitendra Nagar" autocomplete="name">
+            </div>
+
+            <div class="input-group">
+                <label for="empid">Employee ID</label>
+                <input type="text" id="empid" placeholder="e.g. 1010XX91">
+            </div>
+
+            <div class="input-group">
+                <label for="score">Final Assessment Score (0-100)</label>
+                <input type="number" id="score" placeholder="e.g. 95" min="0" max="100">
+            </div>
+
+            <button class="btn-generate" onclick="processCertificate()">Generate Certificate</button>
+        </div>
+    </div>
+
+    <!-- Loading & Success Overlay -->
+    <div class="overlay" id="overlay">
+        <div class="loader" id="loader"></div>
+        <div class="success-message" id="success-message" style="display:none;">Certificate Download!</div>
+        <div class="success-sub" id="success-sub" style="display:none;">Downloading automatically...</div>
+    </div>
+
+    <!-- Hidden High-Res Canvas -->
+    <canvas id="certCanvas" width="2400" height="1700"></canvas>
+
+    <script>
+        /**
+         * Wait for fonts to load before drawing to ensure typography renders correctly.
+         */
+        document.fonts.ready.then(() => {
+            console.log("Fonts loaded.");
+        });
+
+        /**
+         * Main function triggered by the button.
+         * Validates input, triggers animation, and generates the certificate.
+         */
+        function processCertificate() {
+            const name = document.getElementById('name').value.trim();
+            const empid = document.getElementById('empid').value.trim();
+            const scoreStr = document.getElementById('score').value.trim();
+            const score = parseInt(scoreStr);
+
+            // 1. Validation
+            if (!name) { alert("Please enter the Employee Name."); return; }
+            if (!empid) { alert("Please enter the Employee ID."); return; }
+            if (isNaN(score) || score < 0 || score > 100) { alert("Please enter a valid Score between 0 and 100."); return; }
+
+            // 2. Show Overlay & Confetti
+            const overlay = document.getElementById('overlay');
+            const loader = document.getElementById('loader');
+            const msg = document.getElementById('success-message');
+            const sub = document.getElementById('success-sub');
+            
+            overlay.classList.add('active');
+            loader.style.display = 'block';
+            msg.style.display = 'none';
+            sub.style.display = 'none';
+
+            // Simulate slight processing time for premium feel
+            setTimeout(() => {
+                loader.style.display = 'none';
+                msg.style.display = 'block';
+                sub.style.display = 'block';
+                createConfetti();
+
+                // 3. Generate Certificate on Canvas
+                generateCanvas(name, empid, score);
+
+                // 4. Download and cleanup
+                setTimeout(() => {
+                    downloadCertificate(name, empid);
+                    setTimeout(() => {
+                        overlay.classList.remove('active');
+                    }, 1000);
+                }, 1500);
+
+            }, 800);
+        }
+
+        /**
+         * Calculates Grade, Rank, and Colors based on Score
+         */
+        function getScoreDetails(score) {
+            if (score >= 95) return { grade: 'A+', rank: 'Champion', color1: '#FFDF00', color2: '#D4AF37', isTop: true };
+            if (score >= 90) return { grade: 'A', rank: 'Gold', color1: '#F9F295', color2: '#E0AA3E', isTop: false };
+            if (score >= 80) return { grade: 'B+', rank: 'Silver', color1: '#E0E0E0', color2: '#9E9E9E', isTop: false };
+            if (score >= 70) return { grade: 'B', rank: 'Bronze', color1: '#CD7F32', color2: '#8B4513', isTop: false };
+            if (score >= 60) return { grade: 'C', rank: 'Completed', color1: '#00509E', color2: '#003366', isTop: false };
+            return { grade: 'D', rank: 'Participation', color1: '#7F8C8D', color2: '#2C3E50', isTop: false };
+        }
+
+        /**
+         * Core Drawing Logic using Canvas API
+         */
+        function generateCanvas(name, empid, score) {
+            const canvas = document.getElementById('certCanvas');
+            const ctx = canvas.getContext('2d');
+            const details = getScoreDetails(score);
+
+            // Certificate details
+            const certId = "CERT-2026-" + Math.floor(1000 + Math.random() * 9000);
+            const issueDate = new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' });
+            const courseName = "Lean Manufacturing Program";
+            const duration = "2 Hours";
+            const statusStr = score >= 60 ? "Completed Successfully" : "Participation";
+
+            // Colors
+            const cNavy = "#0A1128";
+            const cBlue = "#003366";
+            const cGold = "#D4AF37";
+            const cWhite = "#FFFFFF";
+            const cGray = "#555555";
+
+            // --- 1. Background Base ---
+            ctx.fillStyle = cWhite;
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // --- 2. Watermark ---
+            ctx.save();
+            ctx.translate(canvas.width / 2, canvas.height / 2);
+            ctx.rotate(-45 * Math.PI / 180);
+            ctx.font = "900 450px Montserrat";
+            ctx.fillStyle = "rgba(0, 51, 102, 0.03)";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("LEAN", 0, 0);
+            ctx.restore();
+
+            // --- 3. Borders ---
+            // Outer Navy Border
+            ctx.lineWidth = 30;
+            ctx.strokeStyle = cNavy;
+            ctx.strokeRect(40, 40, canvas.width - 80, canvas.height - 80);
+            
+            // Inner Gold Border
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = cGold;
+            ctx.strokeRect(90, 90, canvas.width - 180, canvas.height - 180);
+
+            // Corner Geometric Accents (Gold Rectangles)
+            const cornerSize = 60;
+            ctx.fillStyle = cGold;
+            // Top Left
+            ctx.fillRect(90, 90, cornerSize, 15);
+            ctx.fillRect(90, 90, 15, cornerSize);
+            // Top Right
+            ctx.fillRect(canvas.width - 90 - cornerSize, 90, cornerSize, 15);
+            ctx.fillRect(canvas.width - 105, 90, 15, cornerSize);
+            // Bottom Left
+            ctx.fillRect(90, canvas.height - 105, cornerSize, 15);
+            ctx.fillRect(90, canvas.height - 90 - cornerSize, 15, cornerSize);
+            // Bottom Right
+            ctx.fillRect(canvas.width - 90 - cornerSize, canvas.height - 105, cornerSize, 15);
+            ctx.fillRect(canvas.width - 105, canvas.height - 90 - cornerSize, 15, cornerSize);
+
+            // --- 4. Top Performer Ribbon ---
+            if (details.isTop) {
+                drawRibbon(ctx, cGold, cNavy);
+            }
+
+            // --- 5. Header Section ---
+            // Draw Logo Symbol (Stylized Hexagon with 'L')
+            ctx.save();
+            ctx.translate(canvas.width / 2, 200);
+            ctx.beginPath();
+            for (let i = 0; i < 6; i++) {
+                ctx.lineTo(50 * Math.cos(i * Math.PI / 3), 50 * Math.sin(i * Math.PI / 3));
+            }
+            ctx.closePath();
+            ctx.fillStyle = cGold;
+            ctx.fill();
+            ctx.fillStyle = cWhite;
+            ctx.font = "bold 50px Montserrat";
+            ctx.textAlign = "center";
+            ctx.textBaseline = "middle";
+            ctx.fillText("L", 0, 5);
+            ctx.restore();
+
+            ctx.fillStyle = cNavy;
+            ctx.textAlign = "center";
+            ctx.font = "bold 65px Montserrat";
+            ctx.letterSpacing = "15px"; // Note: Context letterSpacing supported in modern browsers
+            if (ctx.letterSpacing !== undefined) ctx.letterSpacing = "10px";
+            ctx.fillText("CERTIFICATE OF EXCELLENCE", canvas.width / 2, 330);
+            
+            ctx.fillStyle = cGold;
+            ctx.font = "700 40px Montserrat";
+            ctx.letterSpacing = "5px";
+            ctx.fillText("ACHIEVEMENT AWARD", canvas.width / 2, 400);
+
+            // --- 6. Body Content ---
+            ctx.fillStyle = cGray;
+            ctx.font = "italic 40px 'Playfair Display'";
+            ctx.fillText("This certificate is proudly awarded to", canvas.width / 2, 530);
+
+            // Employee Name
+            ctx.fillStyle = cBlue;
+            ctx.font = "bold 90px 'Playfair Display'";
+            ctx.fillText(name, canvas.width / 2, 650);
+            
+            // Name Underline
+            const nameWidth = ctx.measureText(name).width;
+            ctx.beginPath();
+            ctx.moveTo((canvas.width / 2) - (nameWidth / 2) - 50, 680);
+            ctx.lineTo((canvas.width / 2) + (nameWidth / 2) + 50, 680);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = cGold;
+            ctx.stroke();
+
+            // Employee ID
+            ctx.fillStyle = cGray;
+            ctx.font = "600 30px Montserrat";
+            ctx.fillText(`Employee ID: ${empid}`, canvas.width / 2, 740);
+
+            // Description Paragraph (Wrapped)
+            const desc = "in recognition of successfully completing the Lean Manufacturing Training Program and demonstrating outstanding understanding of Lean principles, workplace organization, operational excellence, quality awareness, and continuous improvement.";
+            ctx.fillStyle = cNavy;
+            ctx.font = "400 32px Montserrat";
+            wrapText(ctx, desc, canvas.width / 2, 850, 1600, 50);
+
+            // --- 7. Metadata Grid ---
+            const gridY = 1080;
+            ctx.font = "bold 22px Montserrat";
+            ctx.fillStyle = cGray;
+            
+            // Row 1
+            ctx.fillText("CERTIFICATE ID", 700, gridY);
+            ctx.fillText("COURSE NAME", 1200, gridY);
+            ctx.fillText("ISSUE DATE", 1700, gridY);
+            
+            ctx.font = "600 28px Montserrat";
+            ctx.fillStyle = cNavy;
+            ctx.fillText(certId, 700, gridY + 40);
+            ctx.fillText(courseName, 1200, gridY + 40);
+            ctx.fillText(issueDate, 1700, gridY + 40);
+
+            // Row 2
+            ctx.font = "bold 22px Montserrat";
+            ctx.fillStyle = cGray;
+            ctx.fillText("DURATION", 950, gridY + 120);
+            ctx.fillText("COMPLETION STATUS", 1450, gridY + 120);
+
+            ctx.font = "600 28px Montserrat";
+            ctx.fillStyle = cNavy;
+            ctx.fillText(duration, 950, gridY + 160);
+            ctx.fillText(statusStr, 1450, gridY + 160);
+
+            // --- 8. Premium Badge (Medal) ---
+            drawMedal(ctx, 350, 1200, details.rank, score, details.color1, details.color2, details.grade);
+
+            // --- 9. QR Code (Simulated) ---
+            const qrDataStr = `${name}${empid}${certId}${score}${details.grade}${details.rank}${issueDate}`;
+            drawMockQRCode(ctx, canvas.width - 450, 1080, 240, qrDataStr);
+
+            // --- 10. Signatures ---
+            const sigY = 1450;
+            drawSignatureBlock(ctx, "TRAINER", 700, sigY, cNavy, cGray, "Mr. Jagdeesh Kumawat");
+            drawSignatureBlock(ctx, "TRAINING HEAD", 1200, sigY, cNavy, cGray, "Mr Narendra Pal");
+            drawSignatureBlock(ctx, "PLANT HEAD", 1700, sigY, cNavy, cGray, "Mr. Dev Sharma");
+
+            // --- 11. Footer ---
+            ctx.fillStyle = "#888888";
+            ctx.font = "20px Montserrat";
+            ctx.fillText("This certificate is digitally generated and does not require a physical signature.", canvas.width / 2, 1600);
+        }
+
+        /**
+         * Helper: Wrap text for canvas
+         */
+        function wrapText(ctx, text, x, y, maxWidth, lineHeight) {
+            const words = text.split(' ');
+            let line = '';
+            for (let n = 0; n < words.length; n++) {
+                const testLine = line + words[n] + ' ';
+                const metrics = ctx.measureText(testLine);
+                const testWidth = metrics.width;
+                if (testWidth > maxWidth && n > 0) {
+                    ctx.fillText(line, x, y);
+                    line = words[n] + ' ';
+                    y += lineHeight;
+                } else {
+                    line = testLine;
+                }
+            }
+            ctx.fillText(line, x, y);
+        }
+
+        /**
+         * Helper: Draw Signature Block
+         */
+        function drawSignatureBlock(ctx, title, x, y, primaryColor, secondaryColor, nameMock) {
+            // Draw fake cursive signature
+            ctx.fillStyle = primaryColor;
+            ctx.font = "italic 50px 'Playfair Display'";
+            ctx.fillText(nameMock, x, y - 20);
+
+            // Draw Line
+            ctx.beginPath();
+            ctx.moveTo(x - 150, y);
+            ctx.lineTo(x + 150, y);
+            ctx.lineWidth = 2;
+            ctx.strokeStyle = secondaryColor;
+            ctx.stroke();
+
+            // Draw Title
+            ctx.fillStyle = primaryColor;
+            ctx.font = "bold 20px Montserrat";
+            ctx.fillText(title, x, y + 30);
+        }
+
+        /**
+         * Helper: Draw Premium Badge/Medal
+         */
+        function drawMedal(ctx, x, y, rank, score, color1, color2, grade) {
+            // Shadow setup
+            ctx.shadowColor = "rgba(0, 0, 0, 0.3)";
+            ctx.shadowBlur = 20;
+            ctx.shadowOffsetY = 10;
+
+            // Ribbons (Tails)
+            ctx.fillStyle = "#002244"; // Dark Navy Ribbons
+            
+            // Left Ribbon
+            ctx.beginPath();
+            ctx.moveTo(x - 40, y + 50);
+            ctx.lineTo(x - 80, y + 220);
+            ctx.lineTo(x - 40, y + 180);
+            ctx.lineTo(x, y + 220);
+            ctx.fill();
+
+            // Right Ribbon
+            ctx.beginPath();
+            ctx.moveTo(x + 40, y + 50);
+            ctx.lineTo(x, y + 220);
+            ctx.lineTo(x + 40, y + 180);
+            ctx.lineTo(x + 80, y + 220);
+            ctx.fill();
+
+            // Outer Starburst
+            const spikes = 36;
+            const outerRad = 130;
+            const innerRad = 115;
+            ctx.beginPath();
+            for (let i = 0; i < spikes * 2; i++) {
+                let r = i % 2 == 0 ? outerRad : innerRad;
+                let a = (Math.PI / spikes) * i;
+                ctx.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r);
+            }
+            ctx.closePath();
+            
+            let gradOuter = ctx.createLinearGradient(x - 130, y - 130, x + 130, y + 130);
+            gradOuter.addColorStop(0, color1);
+            gradOuter.addColorStop(1, color2);
+            ctx.fillStyle = gradOuter;
+            ctx.fill();
+
+            // Reset Shadow for Inner Elements
+            ctx.shadowColor = "transparent";
+
+            // Inner Circles
+            ctx.beginPath();
+            ctx.arc(x, y, 100, 0, Math.PI * 2);
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fill();
+
+            ctx.beginPath();
+            ctx.arc(x, y, 90, 0, Math.PI * 2);
+            ctx.fillStyle = gradOuter;
+            ctx.fill();
+            
+            ctx.beginPath();
+            ctx.arc(x, y, 85, 0, Math.PI * 2);
+            ctx.fillStyle = "#0A1128"; // Deep Navy inner
+            ctx.fill();
+
+            // Text inside Medal
+            ctx.fillStyle = "#FFFFFF";
+            ctx.textAlign = "center";
+            
+            ctx.font = "bold 22px Montserrat";
+            ctx.fillText(rank.toUpperCase(), x, y - 30);
+            
+            ctx.fillStyle = color1; // Use the bright part of the gradient
+            ctx.font = "900 55px Montserrat";
+            ctx.fillText(score + "%", x, y + 20);
+
+            ctx.fillStyle = "#FFFFFF";
+            ctx.font = "500 18px Montserrat";
+            ctx.fillText(`GRADE ${grade}`, x, y + 55);
+        }
+
+        /**
+         * Helper: Draw Top Performer Ribbon
+         */
+        function drawRibbon(ctx, colorBase, colorText) {
+            ctx.save();
+            // Position top right
+            ctx.translate(2400, 0);
+            
+            // Draw Ribbon Polygon
+            ctx.fillStyle = colorBase;
+            ctx.shadowColor = "rgba(0,0,0,0.3)";
+            ctx.shadowBlur = 15;
+            ctx.shadowOffsetX = -5;
+            ctx.shadowOffsetY = 5;
+
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-400, 0);
+            ctx.lineTo(0, 400);
+            ctx.closePath();
+            ctx.fill();
+
+            // Draw Text
+            ctx.shadowColor = "transparent";
+            ctx.rotate(45 * Math.PI / 180);
+            ctx.fillStyle = colorText;
+            ctx.font = "bold 35px Montserrat";
+            ctx.textAlign = "center";
+            ctx.fillText("🏆 TOP PERFORMER", 200, -60);
+            
+            ctx.restore();
+        }
+
+        /**
+         * Helper: Draw a Simulated QR Code purely using Canvas Rects based on a hash
+         */
+        function drawMockQRCode(ctx, x, y, size, dataString) {
+            const gridSize = 25; // 25x25 QR Grid
+            const cellSize = size / gridSize;
+            
+            // Background
+            ctx.fillStyle = "#FFFFFF";
+            ctx.fillRect(x - 10, y - 10, size + 20, size + 20);
+
+            ctx.fillStyle = "#0A1128";
+
+            // Draw Finder Patterns (Corners)
+            function drawFinder(fx, fy) {
+                // Outer Box
+                ctx.fillRect(x + fx * cellSize, y + fy * cellSize, 7 * cellSize, 7 * cellSize);
+                // Inner White
+                ctx.fillStyle = "#FFFFFF";
+                ctx.fillRect(x + (fx + 1) * cellSize, y + (fy + 1) * cellSize, 5 * cellSize, 5 * cellSize);
+                // Inner Dark Square
+                ctx.fillStyle = "#0A1128";
+                ctx.fillRect(x + (fx + 2) * cellSize, y + (fy + 2) * cellSize, 3 * cellSize, 3 * cellSize);
+            }
+
+            drawFinder(0, 0); // Top Left
+            drawFinder(18, 0); // Top Right
+            drawFinder(0, 18); // Bottom Left
+
+            // Generate deterministic pattern based on string hash
+            let hash = 0;
+            for(let i = 0; i < dataString.length; i++){
+                hash = ((hash << 5) - hash) + dataString.charCodeAt(i);
+                hash = hash & hash;
+            }
+            let seed = Math.abs(hash);
+            
+            // Pseudo-random generator
+            const rand = () => {
+                let x = Math.sin(seed++) * 10000;
+                return x - Math.floor(x);
+            };
+
+            for (let row = 0; row < gridSize; row++) {
+                for (let col = 0; col < gridSize; col++) {
+                    // Skip finder pattern areas
+                    if ((row < 8 && col < 8) || (row < 8 && col > 16) || (row > 16 && col < 8)) {
+                        continue;
+                    }
+                    // Randomly fill cells based on seed
+                    if (rand() > 0.45) {
+                        ctx.fillRect(x + col * cellSize, y + row * cellSize, cellSize + 0.5, cellSize + 0.5);
+                    }
+                }
+            }
+            
+            // Text Label below QR
+            ctx.font = "600 16px Montserrat";
+            ctx.fillStyle = "#555555";
+            ctx.textAlign = "center";
+            ctx.fillText("SCAN TO VERIFY", x + (size/2), y + size + 25);
+        }
+
+        /**
+         * Download logic
+         */
+        function downloadCertificate(name, empid) {
+            const canvas = document.getElementById('certCanvas');
+            const link = document.createElement('a');
+            
+            // Format filename: Name_ID_Lean_Certificate.png
+            const safeName = name.replace(/[^a-zA-Z0-9]/g, '_');
+            const safeID = empid.replace(/[^a-zA-Z0-9]/g, '_');
+            link.download = `${safeName}_${safeID}_Lean_Certificate.png`;
+            
+            link.href = canvas.toDataURL("image/png", 1.0);
+            link.click();
+        }
+
+        /**
+         * Confetti Animation Logic
+         */
+        function createConfetti() {
+            const overlay = document.getElementById('overlay');
+            const colors = ['#D4AF37', '#FFDF00', '#003366', '#FFFFFF', '#0A1128'];
+            
+            for (let i = 0; i < 100; i++) {
+                const confetti = document.createElement('div');
+                confetti.classList.add('confetti');
+                
+                // Randomize properties
+                const left = Math.random() * 100;
+                const animDuration = Math.random() * 2 + 1;
+                const animDelay = Math.random() * 0.5;
+                const color = colors[Math.floor(Math.random() * colors.length)];
+                
+                confetti.style.left = `${left}vw`;
+                confetti.style.backgroundColor = color;
+                confetti.style.animation = `fall ${animDuration}s linear ${animDelay}s forwards`;
+                
+                overlay.appendChild(confetti);
+                
+                // Cleanup DOM
+                setTimeout(() => {
+                    confetti.remove();
+                }, (animDuration + animDelay) * 1000);
+            }
+        }
+    </script>
+</body>
+</html>

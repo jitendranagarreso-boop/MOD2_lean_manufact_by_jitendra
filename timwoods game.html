@@ -1,0 +1,1896 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><script>
+(function(){
+var ns="artifact:timwoods-escape-room-v1:";
+var store={};
+var shim={
+  get length(){return Object.keys(store).length;},
+  key:function(n){return Object.keys(store)[n]??null;},
+  getItem:function(k){return Object.prototype.hasOwnProperty.call(store,k)?store[k]:null;},
+  setItem:function(k,v){
+    store[k]=String(v);
+    try{if(window.parent!==window)window.parent.postMessage({type:'iframe-ls-set',ns:ns,key:k,value:String(v)},'*');}catch(e){}
+  },
+  removeItem:function(k){
+    delete store[k];
+    try{if(window.parent!==window)window.parent.postMessage({type:'iframe-ls-remove',ns:ns,key:k},'*');}catch(e){}
+  },
+  clear:function(){
+    Object.keys(store).forEach(function(k){delete store[k];});
+    try{if(window.parent!==window)window.parent.postMessage({type:'iframe-ls-clear',ns:ns},'*');}catch(e){}
+  }
+};
+var ok=false;
+try{Object.defineProperty(window,'localStorage',{get:function(){return shim;},configurable:true,enumerable:true});ok=(window.localStorage===shim);}catch(e){}
+if(!ok){try{Object.defineProperty(window,'localStorage',{value:shim,writable:true,configurable:true,enumerable:true});ok=(window.localStorage===shim);}catch(e){}}
+if(!ok){try{Object.defineProperty(Object.getPrototypeOf(window),'localStorage',{get:function(){return shim;},configurable:true,enumerable:true});}catch(e){}}
+window.addEventListener('message',function(e){
+  if(!e.data||e.data.type!=='iframe-ls-hydrate'||e.data.ns!==ns)return;
+  var fresh=e.data.data;
+  if(fresh&&typeof fresh==='object'){
+    Object.keys(store).forEach(function(k){delete store[k];});
+    Object.keys(fresh).forEach(function(k){store[k]=String(fresh[k]);});
+  }
+});
+try{if(window.parent!==window)window.parent.postMessage({type:'iframe-ls-ready',ns:ns},'*');}catch(e){}
+})();
+</script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TIMWOODS Factory Escape Room</title>
+<style>
+  :root{
+    --bg:#fefcfa; --text:#0a0a0a; --muted:#525252; --helper:#737373; --border:#d4d4d4;
+    --surface:#1A1A1A; --surface2:#0D0D0D; 
+    --shadow:0 1px 3px rgba(0,0,0,.08);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#fefcfa;color:var(--text);font-family:"Calibri","Inter",ui-sans-serif,system-ui,sans-serif;font-size:14px;line-height:20px;letter-spacing:-0.005em}
+  .shell{ background:#0D0D0D; color:#fff; min-height:100vh; border:1px solid #222; }
+  .header{ display:flex;justify-content:space-between;align-items:center;gap:16px; padding:16px 20px;border-bottom:1px solid #2a2a2a;background:#111; position:sticky;top:0;z-index:5; }
+  .title h1{ margin:0;font-size:24px;line-height:30px;font-weight:700;color:#00C853;letter-spacing:.04em; text-shadow:0 0 10px rgba(0,200,83,.25); }
+  .title p{margin:2px 0 0;color:#cfcfcf;font-size:13px}
+  .stats{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end}
+  .stat{ background:#1A1A1A;border:1px solid #333;border-radius:12px;padding:10px 12px;min-width:92px; box-shadow:var(--shadow) }
+  .stat .label{font-size:12px;color:#bdbdbd}
+  .stat .value{font-size:18px;font-weight:700;color:#fff;font-variant-numeric:tabular-nums}
+  .xp-wrap{width:180px}
+  .xp-bar{height:8px;background:#2a2a2a;border-radius:999px;overflow:hidden;margin-top:6px}
+  .xp-fill{height:100%;width:0;background:#00C853;transition:width .2s ease}
+  .layout{display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 138px)}
+  .sidebar{ border-right:1px solid #2a2a2a;background:#111;padding:16px;display:flex;flex-direction:column;gap:12px; overflow-y:auto;}
+  .nav-btn{ width:100%;text-align:left;background:#1A1A1A;color:#fff;border:1px solid #333;border-radius:12px; padding:14px 14px;cursor:pointer;display:flex;align-items:center;gap:12px;transition:.2s ease; box-shadow:var(--shadow) }
+  .nav-btn:hover{transform:translateY(-1px);filter:brightness(1.05)}
+  .nav-btn.active{outline:2px solid currentColor;box-shadow:0 0 0 1px currentColor inset}
+  .nav-icon{ width:34px;height:34px;border-radius:10px;display:grid;place-items:center;font-size:18px;font-weight:700;color:#fff }
+  .nav-copy .name{font-weight:700}
+  .nav-copy .sub{font-size:12px;color:#bdbdbd}
+  .main{padding:20px}
+  .pillar-head{ display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:16px;flex-wrap:wrap }
+  .pillar-title{font-size:22px;font-weight:700;color:#fff}
+  .pillar-sub{font-size:13px;color:#bdbdbd}
+  .grid{ display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:16px }
+  .card{ background:#1A1A1A;border:1px solid #333;border-radius:12px;padding:16px;position:relative;min-height:180px; box-shadow:var(--shadow);transition:.2s ease;cursor:pointer;overflow:hidden }
+  .card:hover{transform:translateY(-2px) scale(1.01)}
+  .card::after{ content:"";position:absolute;inset:0;border-radius:12px;pointer-events:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.03) }
+  .badge{ width:32px;height:32px;border-radius:999px;display:grid;place-items:center;color:#111;font-weight:700;font-variant-numeric:tabular-nums }
+  .card h3{margin:12px 0 6px;font-size:15px;line-height:22px;color:#fff}
+  .card p{margin:0 0 12px;color:#bdbdbd;font-size:12px;line-height:18px}
+  .meta{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:auto}
+  .status{font-size:13px;font-weight:700}
+  .xp{font-size:13px;color:#fff;font-weight:700;font-variant-numeric:tabular-nums}
+  .bottom{ border-top:1px solid #2a2a2a;background:#111;padding:12px 20px;display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap }
+  .bottom .left{color:#fff;font-weight:700}
+  .bottom .tip{color:#cfcfcf;font-size:13px}
+  .progress-wrap{display:flex;align-items:center;gap:10px;min-width:240px}
+  .progress{height:8px;background:#2a2a2a;border-radius:999px;overflow:hidden;flex:1}
+  .progress-fill{height:100%;width:0;transition:width .2s ease}
+  .modal{ position:fixed;inset:0;background:rgba(0,0,0,.72);display:none;align-items:center;justify-content:center;padding:16px;z-index:20 }
+  .modal.open{display:flex}
+  .panel{ width:min(980px,100%);max-height:90vh;overflow:auto;background:#121212;color:#fff;border:1px solid #333;border-radius:16px; box-shadow:0 1px 3px rgba(0,0,0,.08);padding:20px }
+  .panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;margin-bottom:16px}
+  .panel-title{font-size:20px;font-weight:700}
+  .panel-sub{font-size:13px;color:#bdbdbd}
+  .close{ background:#1A1A1A;border:1px solid #444;color:#fff;border-radius:10px;padding:8px 12px;cursor:pointer }
+  .game-top{ display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px }
+  .pill{ background:#1A1A1A;border:1px solid #333;border-radius:999px;padding:8px 12px;font-size:13px;color:#fff;font-variant-numeric:tabular-nums }
+  .btn-row{display:flex;gap:12px;flex-wrap:wrap;justify-content:center;}
+  .btn{ border:none;border-radius:12px;padding:10px 14px;font-weight:700;cursor:pointer;color:#fff;transition:.2s ease }
+  .btn:hover{filter:brightness(.95)}
+  .btn.secondary{background:#333}
+  .btn.green{background:#2ecc71}
+  .btn.red{background:#e74c3c}
+  .btn.orange{background:#e67e22}
+  .btn.blue{background:#3498db}
+  .btn.yellow{background:#f1c40f;color:#111}
+  .btn.purple{background:#9b59b6}
+  .info{ background:#1A1A1A;border:1px solid #333;border-radius:12px;padding:14px;color:#d7d7d7 }
+  .result{ margin-top:16px;background:#1A1A1A;border:1px solid #333;border-radius:12px;padding:14px;font-variant-numeric:tabular-nums }
+  
+  .play-grid{ display:grid;gap:10px; grid-template-columns:repeat(4,1fr); margin-top:16px;}
+  .item,.cell{ background:#1A1A1A;border:1px solid #3a3a3a;border-radius:12px;padding:12px;text-align:center;min-height:74px; display:flex;flex-direction:column;justify-content:center;align-items:center;gap:4px;user-select:none;cursor:pointer; }
+  .item:hover{filter:brightness(1.08)}
+  .emoji{font-size:32px}
+  .small{font-size:12px;color:#bdbdbd}
+  .decision{ display:grid;place-items:center;gap:16px;padding:20px;background:#1A1A1A;border:1px solid #333;border-radius:16px;min-height:260px; margin-top:16px; }
+  .decision .big{font-size:54px}
+  .decision .name{font-size:22px;font-weight:700}
+  
+  @media (max-width:800px){
+    .layout{grid-template-columns:1fr}
+    .sidebar{border-right:none;border-bottom:1px solid #2a2a2a; display:grid;grid-template-columns:repeat(2,1fr)}
+  }
+  @media (max-width:480px){
+    .sidebar{grid-template-columns:1fr}
+    .play-grid{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+  <div class="header">
+    <div class="title">
+      <h1>MODULE-2 TIMWOODS GAME</h1>
+      <p>THE 8 WASTES OF LEAN | MINI GAMES</p>  <p>Created By Jitendra Nagar
+    </div>
+    <div class="stats">
+      <div class="stat xp-wrap">
+        <div class="label">XP</div>
+        <div class="value" id="xpValue">0 / 4000</div>
+        <div class="xp-bar"><div class="xp-fill" id="xpFill"></div></div>
+      </div>
+      <div class="stat">
+        <div class="label">Badges</div>
+        <div class="value" id="badgeValue">0</div>
+      </div>
+      <div class="stat">
+        <div class="label">Score</div>
+        <div class="value" id="scoreValue">0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="layout">
+    <aside class="sidebar" id="sidebar"></aside>
+    <main class="main">
+      <div class="pillar-head">
+        <div>
+          <div class="pillar-title" id="pillarTitle"></div>
+          <div class="pillar-sub" id="pillarSub"></div>
+        </div>
+      </div>
+      <div class="grid" id="gameGrid"></div>
+    </main>
+  </div>
+
+  <div class="bottom">
+    <div class="left" id="bottomPillar">T - Transport</div>
+    <div class="progress-wrap">
+      <div class="progress"><div class="progress-fill" id="pillarProgress"></div></div>
+      <div class="tip" id="progressText">0 / 20 completed</div>
+    </div>
+    <div class="tip" id="tipText">COPYRIGHT:© 2026 Jitendra Nagar. All rights reserved.</div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="panel">
+    <div class="panel-head">
+      <div>
+        <div class="panel-title" id="modalTitle"></div>
+        <div class="panel-sub" id="modalSub"></div>
+      </div>
+      <button class="close" id="closeModal">Close</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+const pillars = [
+  {
+    id:'transport', name:'T - Transport', color:'#3498db', icon:'🚛', tip:'Minimize unnecessary movement of products or materials.',
+    games:[
+      {n:1,name:'SPAGHETTI ROUTER',desc:'Find the shortest path for material delivery.',playable:true},
+      {n:2,name:'FORKLIFT EFFICIENCY',desc:'Choose the best method to move 10 pallets.',playable:true},
+      {n:3,name:'CELLULAR LAYOUT',desc:'Rearrange workstations to minimize travel.',playable:true},
+      {n:4,name:'CONVEYOR ROUTING',desc:'Direct packages to the correct department.',playable:true},
+      {n:5,name:'TRANSPORT TRIVIA',desc:'Test your knowledge on Transport waste.',playable:true},
+      ...Array.from({length:15},(_,i)=>({n:i+6,name:`TRANSPORT GAME ${i+6}`,desc:'Coming soon.',playable:false}))
+    ]
+  },
+  {
+    id:'inventory', name:'I - Inventory', color:'#f1c40f', icon:'📦', tip:'Reduce excess products and materials not being processed.',
+    games:[
+      {n:1,name:'KANBAN LIMITER',desc:'Clear excess stock exceeding the maximum limit.',playable:true},
+      {n:2,name:'WIP OVERLOAD',desc:'Identify the workstation hoarding too much WIP.',playable:true},
+      {n:3,name:'LOWER THE WATER',desc:'Reduce inventory to reveal hidden defects.',playable:true},
+      {n:4,name:'FIFO RACK',desc:'Pull inventory in First-In-First-Out order.',playable:true},
+      {n:5,name:'INVENTORY TRIVIA',desc:'Test your knowledge on Inventory waste.',playable:true},
+      ...Array.from({length:15},(_,i)=>({n:i+6,name:`INVENTORY GAME ${i+6}`,desc:'Coming soon.',playable:false}))
+    ]
+  },
+  {
+    id:'motion', name:'M - Motion', color:'#e67e22', icon:'🏃', tip:'Eliminate unnecessary movement of people or equipment.',
+    games:[
+      {n:1,name:'STRIKE ZONE',desc:'Place tools within the ergonomic reach zone.',playable:true},
+      {n:2,name:'TOOL SEARCH',desc:'Find the specific tool hidden in a messy drawer.',playable:true},
+      {n:3,name:'SPAGHETTI DIAGRAM',desc:'Trace the worker\'s excessive walking path.',playable:true},
+      {n:4,name:'FREQUENCY SORT',desc:'Organize tools based on how often they are used.',playable:true},
+      {n:5,name:'MOTION TRIVIA',desc:'Test your knowledge on Motion waste.',playable:true},
+      ...Array.from({length:15},(_,i)=>({n:i+6,name:`MOTION GAME ${i+6}`,desc:'Coming soon.',playable:false}))
+    ]
+  },
+  {
+    id:'waiting', name:'W - Waiting', color:'#95a5a6', icon:'⏳', tip:'Eliminate time spent waiting for the next process step.',
+    games:[
+      {n:1,name:'BOTTLENECK FIX',desc:'Identify and click the machine causing the delay.',playable:true},
+      {n:2,name:'LINE BALANCING',desc:'Balance the cycle times to eliminate waiting.',playable:true},
+      {n:3,name:'APPROVAL DELAY',desc:'Find the manager to get the required signature.',playable:true},
+      {n:4,name:'STARVED MACHINE',desc:'Find the empty bin causing the machine to wait.',playable:true},
+      {n:5,name:'WAITING TRIVIA',desc:'Test your knowledge on Waiting waste.',playable:true},
+      ...Array.from({length:15},(_,i)=>({n:i+6,name:`WAITING GAME ${i+6}`,desc:'Coming soon.',playable:false}))
+    ]
+  },
+  {
+    id:'overprocessing', name:'O - Overprocessing', color:'#9b59b6', icon:'⚙️', tip:'Avoid doing more work or using higher precision than required.',
+    games:[
+      {n:1,name:'SOP TRIMMER',desc:'Remove the redundant step that adds no value.',playable:true},
+      {n:2,name:'TOLERANCE CHECK',desc:'Identify the over-engineered specification.',playable:true},
+      {n:3,name:'REDUNDANT INSPECTION',desc:'Eliminate unnecessary quality checks.',playable:true},
+      {n:4,name:'FEATURE CREEP',desc:'Remove unrequested features from the product.',playable:true},
+      {n:5,name:'OVERPROCESSING TRIVIA',desc:'Test your knowledge on Overprocessing waste.',playable:true},
+      ...Array.from({length:15},(_,i)=>({n:i+6,name:`OVERPROCESSING GAME ${i+6}`,desc:'Coming soon.',playable:false}))
+    ]
+  },
+  {
+    id:'overproduction', name:'O - Overproduction', color:'#e74c3c', icon:'🏭', tip:'Do not produce more than is needed or before it is needed.',
+    games:[
+      {n:1,name:'JUST IN TIME',desc:'Stop the machine exactly when the order is fulfilled.',playable:true},
+      {n:2,name:'PULL VS PUSH',desc:'Identify which system prevents overproduction.',playable:true},
+      {n:3,name:'BATCH REDUCTION',desc:'Select the smaller batch size to improve flow.',playable:true},
+      {n:4,name:'TAKT TIME PACING',desc:'Pace your production to match customer demand.',playable:true},
+      {n:5,name:'OVERPRODUCTION TRIVIA',desc:'Test your knowledge on Overproduction waste.',playable:true},
+      ...Array.from({length:15},(_,i)=>({n:i+6,name:`OVERPRODUCTION GAME ${i+6}`,desc:'Coming soon.',playable:false}))
+    ]
+  },
+  {
+    id:'defects', name:'D - Defects', color:'#c0392b', icon:'❌', tip:'Reduce effort caused by rework, scrap, and incorrect information.',
+    games:[
+      {n:1,name:'QUALITY INSPECTOR',desc:'Spot the broken widgets before they ship.',playable:true},
+      {n:2,name:'POKA-YOKE',desc:'Select the error-proofing design.',playable:true},
+      {n:3,name:'5 WHYS',desc:'Drill down to the root cause of the defect.',playable:true},
+      {n:4,name:'SCRAP ROUTER',desc:'Sort defective products into the rework bin.',playable:true},
+      {n:5,name:'DEFECTS TRIVIA',desc:'Test your knowledge on Defects waste.',playable:true},
+      ...Array.from({length:15},(_,i)=>({n:i+6,name:`DEFECTS GAME ${i+6}`,desc:'Coming soon.',playable:false}))
+    ]
+  },
+  {
+    id:'skills', name:'S - Skills', color:'#2ecc71', icon:'🧠', tip:'Fully utilize people\'s talents, skills, and knowledge.',
+    games:[
+      {n:1,name:'TALENT MATCHER',desc:'Assign the right employee to the right task.',playable:true},
+      {n:2,name:'CROSS-TRAINING',desc:'Find the cross-trained worker for the job.',playable:true},
+      {n:3,name:'KAIZEN CAPTURE',desc:'Listen to operator ideas for continuous improvement.',playable:true},
+      {n:4,name:'DELEGATION',desc:'Delegate routine tasks to empower your team.',playable:true},
+      {n:5,name:'SKILLS TRIVIA',desc:'Test your knowledge on Non-Utilized Talent.',playable:true},
+      ...Array.from({length:15},(_,i)=>({n:i+6,name:`SKILLS GAME ${i+6}`,desc:'Coming soon.',playable:false}))
+    ]
+  }
+];
+
+let activePillar = 0;
+let player = {xp:0,badges:0,score:0};
+let completed = {};
+
+const sidebar = document.getElementById('sidebar');
+const gameGrid = document.getElementById('gameGrid');
+const pillarTitle = document.getElementById('pillarTitle');
+const pillarSub = document.getElementById('pillarSub');
+const bottomPillar = document.getElementById('bottomPillar');
+const progressText = document.getElementById('progressText');
+const pillarProgress = document.getElementById('pillarProgress');
+const tipText = document.getElementById('tipText');
+const xpValue = document.getElementById('xpValue');
+const xpFill = document.getElementById('xpFill');
+const badgeValue = document.getElementById('badgeValue');
+const scoreValue = document.getElementById('scoreValue');
+const modal = document.getElementById('modal');
+const modalTitle = document.getElementById('modalTitle');
+const modalSub = document.getElementById('modalSub');
+const modalBody = document.getElementById('modalBody');
+document.getElementById('closeModal').onclick = closeModal;
+modal.addEventListener('click', e=>{ if(e.target===modal) closeModal(); });
+
+function renderSidebar(){
+  sidebar.innerHTML = '';
+  pillars.forEach((p,i)=>{
+    const btn = document.createElement('button'); btn.className = 'nav-btn' + (i===activePillar?' active':''); btn.style.color = p.color;
+    btn.innerHTML = `<div class="nav-icon" style="background:${p.color}">${p.icon}</div><div class="nav-copy"><div class="name" style="color:#fff">${p.name}</div><div class="sub">${countCompleted(i)} / 20 complete</div></div>`;
+    btn.onclick = ()=>{ activePillar=i; renderSidebar(); renderMain(); }; sidebar.appendChild(btn);
+  });
+}
+
+function renderMain(){
+  const p = pillars[activePillar]; pillarTitle.textContent = p.name; pillarSub.textContent = '20 mini-games in this module'; bottomPillar.textContent = p.name; tipText.textContent = 'Tip: ' + p.tip;
+  const done = countCompleted(activePillar); progressText.textContent = `${done} / 20 completed`; pillarProgress.style.width = `${done/20*100}%`; pillarProgress.style.background = p.color; gameGrid.innerHTML = '';
+  p.games.forEach(g=>{
+    const key = p.id + '_' + g.n; const isDone = !!completed[key]; const status = isDone ? '✅ Completed' : (g.playable ? '▶ Play' : '🔒 Locked');
+    const card = document.createElement('div'); card.className = 'card'; card.style.borderColor = p.color; card.style.boxShadow = `0 0 0 1px ${p.color}22, 0 0 14px ${p.color}22`;
+    card.innerHTML = `<div class="badge" style="background:${p.color}">${g.n}</div><h3>${g.name}</h3><p>${g.desc}</p><div class="meta"><div class="status" style="color:${isDone ? '#22c55e' : p.color}">${status}</div><div class="xp">+50 XP</div></div>`;
+    card.onclick = ()=>openGame(p,g); gameGrid.appendChild(card);
+  });
+}
+
+function countCompleted(i){ return pillars[i].games.filter(g=>completed[pillars[i].id+'_'+g.n]).length; }
+function updateStats(){ xpValue.textContent = `${player.xp} / 4000`; xpFill.style.width = `${Math.min(player.xp/4000*100,100)}%`; badgeValue.textContent = player.badges; scoreValue.textContent = player.score; }
+function reward(pId, gN, sc, xp=50){ const k = pId+'_'+gN; if(!completed[k]){ completed[k] = true; player.badges += 1; player.xp += xp; } player.score += sc; updateStats(); renderSidebar(); renderMain(); }
+
+function openGame(pillar, game){
+  let activeTimers = []; modal.classList.add('open'); modalTitle.textContent = `${pillar.name} — Game ${game.n}: ${game.name}`; modalSub.textContent = game.desc;
+  window.clearModalTimers = function() { activeTimers.forEach(t => clearInterval(t)); };
+  const oldClearInterval = window.clearInterval; window.clearInterval = function(id) { activeTimers = activeTimers.filter(t => t !== id); oldClearInterval(id); };
+  const oldSetInterval = window.setInterval; window.setInterval = function(fn, delay) { const id = oldSetInterval(fn, delay); activeTimers.push(id); return id; };
+
+  if(!game.playable){ modalBody.innerHTML = `<div class="info" style="text-align:center; padding:40px;"><h3>Coming Soon</h3><p>This mini-game slot is reserved for future content.</p></div>`; return; }
+  
+  const capId = pillar.id.charAt(0).toUpperCase() + pillar.id.slice(1);
+  const funcName = 'render' + capId + game.n;
+  if(window[funcName]) window[funcName]();
+}
+
+function closeModal(){ if(window.clearModalTimers) window.clearModalTimers(); modal.classList.remove('open'); modalBody.innerHTML = ''; }
+
+
+/* ==========================================
+   T - TRANSPORT MINI GAMES
+========================================== */
+function renderTransport1(){
+  let score=0, ended=false;
+  modalBody.innerHTML = `
+    <div class="info">Transport Waste: Moving materials unnecessarily wastes time and money. Click the path that requires the LEAST transport distance.</div>
+    <div class="decision">
+      <div class="btn-row" style="flex-direction:column; width:100%; max-width:400px; gap:16px;">
+        <button class="btn secondary" onclick="ansT(1)" style="padding:20px;">Path A: Warehouse -> Dept 1 -> Dept 2 -> Assembly (500m)</button>
+        <button class="btn secondary" onclick="ansT(2)" style="padding:20px;">Path B: Warehouse -> Assembly (50m) 🚛</button>
+        <button class="btn secondary" onclick="ansT(3)" style="padding:20px;">Path C: Supplier -> Warehouse -> Assembly (200m)</button>
+      </div>
+    </div>
+    <div id="t1result"></div>
+  `;
+  window.ansT = function(val){
+    if(ended) return; ended=true;
+    if(val===2){
+      score = 100;
+      reward('transport', 1, score, 50);
+      document.getElementById('t1result').innerHTML = `<div class="result">Correct! Minimizing touchpoints reduces Transport waste.<br>Score: ${score}</div>`;
+    } else {
+      reward('transport', 1, 0, 50);
+      document.getElementById('t1result').innerHTML = `<div class="result">Incorrect. Choose the shortest, most direct route. Score: 0</div>`;
+    }
+  };
+}
+
+function renderTransport2(){
+  let ended = false;
+  modalBody.innerHTML = `
+    <div class="info">Transport Waste: Moving materials one by one increases travel time and wear on equipment. How should you move 10 pallets to the shipping dock?</div>
+    <div class="decision">
+      <div class="big">🛻</div>
+      <div class="btn-row" style="flex-direction:column; width:100%; max-width:400px; gap:16px; margin-top:20px;">
+        <button class="btn secondary" onclick="ansT2(1)" style="padding:15px;">A: Forklift - 1 pallet per trip (10 trips)</button>
+        <button class="btn blue" onclick="ansT2(2)" style="padding:15px;">B: Tugger Train - 5 pallets per trip (2 trips)</button>
+        <button class="btn secondary" onclick="ansT2(3)" style="padding:15px;">C: Manual Pallet Jack - 1 pallet per trip (10 trips)</button>
+      </div>
+    </div>
+    <div id="t2result"></div>
+  `;
+  window.ansT2 = function(val){
+    if(ended) return; ended = true;
+    if(val === 2){
+      reward('transport', 2, 100, 50);
+      document.getElementById('t2result').innerHTML = `<div class="result">Correct! Batching transport with a tugger train reduces empty travel and transport waste.<br>Score: 100</div>`;
+    } else {
+      reward('transport', 2, 0, 50);
+      document.getElementById('t2result').innerHTML = `<div class="result">Incorrect. That method requires too many trips! Score: 0</div>`;
+    }
+  };
+}
+
+function renderTransport3(){
+  let score = 0, ended = false, moved = 0;
+  modalBody.innerHTML = `
+    <div class="info">Cellular Layout: Machines are scattered! Click the distant machines to move them into a U-Shaped cell to eliminate transport waste.</div>
+    <div class="play-grid" id="t3grid" style="grid-template-columns:repeat(4,1fr);"></div>
+    <div id="t3result"></div>
+  `;
+  const grid = document.getElementById('t3grid');
+  const layout = [1, 0, 0, 1, 0, 2, 2, 0, 0, 2, 2, 0, 1, 0, 0, 1];
+  
+  layout.forEach((type, i) => {
+    const d = document.createElement('div');
+    d.className = 'item';
+    d.style.height = '80px';
+    
+    if (type === 1) {
+      d.innerHTML = `<div class="emoji">⚙️</div><div class="small">Far</div>`;
+      d.style.borderColor = '#e74c3c';
+      d.onclick = () => {
+        if(ended || d.dataset.moved) return;
+        d.dataset.moved = 1;
+        d.innerHTML = ``; d.style.borderColor = '#3a3a3a';
+        score += 25; moved++;
+        const emptyCenters = document.querySelectorAll('.center-slot:empty');
+        if(emptyCenters.length > 0) {
+          emptyCenters[0].innerHTML = `<div class="emoji">⚙️</div><div class="small" style="color:#2ecc71">Close</div>`;
+          emptyCenters[0].style.borderColor = '#2ecc71';
+        }
+        if(moved === 4){
+          ended = true; reward('transport', 3, score, 50);
+          document.getElementById('t3result').innerHTML = `<div class="result">Cellular layout achieved! Transport minimized.<br>Score: 100</div>`;
+        }
+      };
+    } else if (type === 2) {
+      d.className = 'item center-slot';
+      d.style.background = 'rgba(52,152,219,0.1)';
+      d.style.borderColor = '#3498db';
+    }
+    grid.appendChild(d);
+  });
+}
+
+function renderTransport4(){
+  const items = [['Raw Steel','Dept 1'],['Microchips','Dept 2'],['Paint','Dept 3'],['Glass','Dept 1']]; 
+  let idx = 0, score = 0, ended = false;
+  
+  modalBody.innerHTML = `
+    <div class="game-top">
+      <div class="pill">Item: <span id="t4idx">1</span>/4</div>
+      <div class="pill">Score: <span id="t4score">0</span></div>
+    </div>
+    <div class="info">Cross-Docking: Route incoming materials directly to the correct closest department to avoid warehouse transport.</div>
+    <div class="decision">
+      <div class="name" id="t4name" style="font-size:28px;">${items[0][0]}</div>
+      <div class="btn-row" style="margin-top:20px">
+        <button class="btn blue" onclick="ansT4('Dept 1')">Dept 1 (Heavy)</button>
+        <button class="btn green" onclick="ansT4('Dept 2')">Dept 2 (Electronics)</button>
+        <button class="btn orange" onclick="ansT4('Dept 3')">Dept 3 (Finishing)</button>
+      </div>
+    </div>
+    <div id="t4result"></div>
+  `;
+  
+  window.ansT4 = function(choice){ 
+    if(ended) return; 
+    if(choice === items[idx][1]) score += 25; 
+    else score -= 10; 
+    
+    idx++; 
+    document.getElementById('t4score').textContent = score; 
+    
+    if(idx < items.length){ 
+      document.getElementById('t4idx').textContent = idx + 1; 
+      document.getElementById('t4name').textContent = items[idx][0]; 
+    } else { 
+      ended = true; 
+      reward('transport', 4, Math.max(0,score), 50); 
+      document.getElementById('t4result').innerHTML = `<div class="result">Routing Complete!<br>Score: ${Math.max(0,score)}</div>`; 
+      document.querySelector('.btn-row').style.display = 'none'; 
+    } 
+  };
+}
+
+function renderTransport5(){
+  const qs = [
+    {q:"Transporting materials adds value to the customer.", a:false}, 
+    {q:"Co-locating processes (putting them next to each other) reduces transport waste.", a:true}, 
+    {q:"Forklifts driving empty back to the warehouse is an example of transport waste.", a:true}
+  ]; 
+  let idx = 0, score = 0, ended = false;
+  
+  modalBody.innerHTML = `
+    <div class="game-top">
+      <div class="pill">Question: <span id="t5idx">1</span>/3</div>
+    </div>
+    <div class="info">Transport Trivia: Test your knowledge.</div>
+    <div class="decision">
+      <div class="name" id="t5q" style="text-align:center;">${qs[0].q}</div>
+      <div class="btn-row" style="margin-top:20px">
+        <button class="btn green" onclick="ansT5(true)">TRUE</button>
+        <button class="btn red" onclick="ansT5(false)">FALSE</button>
+      </div>
+    </div>
+    <div id="t5result"></div>
+  `;
+  
+  window.ansT5 = function(ans){ 
+    if(ended) return; 
+    if(ans === qs[idx].a) score += 33; 
+    
+    idx++; 
+    if(idx < qs.length){ 
+      document.getElementById('t5idx').textContent = idx + 1; 
+      document.getElementById('t5q').textContent = qs[idx].q; 
+    } else { 
+      ended = true; 
+      if(score === 99) score = 100;
+      reward('transport', 5, score, 50); 
+      document.getElementById('t5result').innerHTML = `<div class="result">Trivia Complete!<br>Score: ${score}</div>`; 
+      document.querySelector('.btn-row').style.display = 'none'; 
+    } 
+  };
+}
+
+
+/* ==========================================
+   I - INVENTORY MINI GAMES
+========================================== */
+function renderInventory1(){
+  let score=0, ended=false, cleared=0;
+  modalBody.innerHTML = `
+    <div class="info">Inventory Waste: Storing more than needed ties up capital. Click the red boxes to clear inventory down to the Kanban limit (Green).</div>
+    <div class="play-grid" id="i1grid"></div>
+    <div id="i1result"></div>
+  `;
+  const grid = document.getElementById('i1grid');
+  for(let i=0; i<12; i++){
+    const isExcess = i > 3;
+    const d = document.createElement('div');
+    d.className = 'item';
+    d.innerHTML = `<div class="emoji">📦</div>`;
+    d.style.borderColor = isExcess ? '#e74c3c' : '#2ecc71';
+    d.style.background = isExcess ? 'rgba(231,76,60,0.1)' : 'rgba(46,204,113,0.1)';
+    d.onclick = () => {
+      if(ended || d.dataset.c) return;
+      if(isExcess) {
+        d.dataset.c = 1; d.style.visibility = 'hidden'; cleared++; score+=12.5;
+        if(cleared===8){
+          ended=true; reward('inventory',1,100,50);
+          document.getElementById('i1result').innerHTML = `<div class="result">Excess inventory cleared!<br>Score: 100</div>`;
+        }
+      } else {
+        score -= 10;
+        d.style.borderColor = 'red'; setTimeout(()=>d.style.borderColor='#2ecc71', 300);
+      }
+    };
+    grid.appendChild(d);
+  }
+}
+
+function renderInventory2(){
+  let ended = false;
+  modalBody.innerHTML = `
+    <div class="info">WIP (Work-In-Progress) Waste: High WIP hides bottlenecks and ties up cash. Find the workstation hoarding excessive WIP and click it to halt their overproduction.</div>
+    <div class="play-grid" id="i2grid" style="grid-template-columns:repeat(3,1fr); gap:16px;">
+      <div class="item" onclick="ansI2(false)">
+        <div class="emoji">⚙️</div><div>Station A</div><div class="small">WIP: 2 units</div>
+      </div>
+      <div class="item" onclick="ansI2(true)" style="border-width:2px;">
+        <div class="emoji">🏭</div><div>Station B</div><div class="small" style="color:#e74c3c; font-weight:bold;">WIP: 45 units</div>
+      </div>
+      <div class="item" onclick="ansI2(false)">
+        <div class="emoji">⚙️</div><div>Station C</div><div class="small">WIP: 1 unit</div>
+      </div>
+    </div>
+    <div id="i2result"></div>
+  `;
+  window.ansI2 = function(isOverloaded){
+    if(ended) return; ended = true;
+    if(isOverloaded){
+      reward('inventory', 2, 100, 50);
+      document.getElementById('i2result').innerHTML = `<div class="result">Correct! Station B needs to stop producing until Station C catches up.<br>Score: 100</div>`;
+      document.getElementById('i2grid').children[1].style.borderColor = '#2ecc71';
+      document.getElementById('i2grid').children[1].style.background = 'rgba(46,204,113,0.1)';
+    } else {
+      reward('inventory', 2, 0, 50);
+      document.getElementById('i2result').innerHTML = `<div class="result">Incorrect. That station has a healthy level of WIP. Score: 0</div>`;
+    }
+  };
+}
+
+function renderInventory3(){
+  let score = 0, ended = false, removed = 0;
+  modalBody.innerHTML = `
+    <div class="game-top"><div class="pill">Inventory Cleared: <span id="i3count">0</span> / 8</div></div>
+    <div class="info">"Lowering the Water": High inventory acts like deep water, hiding the rocks (defects/problems). Click the boxes to reduce inventory and find the hidden machine breakdown!</div>
+    <div class="play-grid" id="i3grid" style="grid-template-columns:repeat(3,1fr);"></div>
+    <div id="i3result"></div>
+  `;
+  const grid = document.getElementById('i3grid');
+  const slots = Array(8).fill('box');
+  slots.push('defect');
+  slots.sort(() => Math.random() - 0.5);
+
+  slots.forEach((type, i) => {
+    const d = document.createElement('div');
+    d.className = 'item';
+    
+    if (type === 'box') {
+      d.innerHTML = `<div class="emoji">📦</div>`;
+      d.onclick = () => {
+        if(ended || d.dataset.cleared) return;
+        d.dataset.cleared = 1;
+        d.style.visibility = 'hidden';
+        removed++;
+        score += 10;
+        document.getElementById('i3count').textContent = removed;
+      };
+    } else {
+      d.innerHTML = `<div class="emoji">📦</div>`;
+      d.onclick = () => {
+        if(ended) return;
+        if(removed < 6) {
+          score -= 10;
+          d.style.borderColor = 'red'; setTimeout(()=>d.style.borderColor='#3a3a3a', 300);
+        } else {
+          d.innerHTML = `<div class="emoji">🔥</div><div class="small">Broken Motor</div>`;
+          d.style.borderColor = '#e74c3c';
+          d.style.background = 'rgba(231,76,60,0.1)';
+          ended = true;
+          score += 20;
+          reward('inventory', 3, score, 50);
+          document.getElementById('i3result').innerHTML = `<div class="result">You lowered the inventory and exposed the hidden problem!<br>Score: ${score}</div>`;
+        }
+      };
+    }
+    grid.appendChild(d);
+  });
+}
+
+function renderInventory4(){
+  const dates = ['Jan 2026', 'Mar 2026', 'Jul 2026', 'Nov 2026']; 
+  let current = 0, score = 0, ended = false;
+  
+  modalBody.innerHTML = `
+    <div class="info">FIFO (First-In, First-Out): Always pull the oldest inventory first to prevent materials from expiring or becoming obsolete. Click the dates in order from oldest to newest.</div>
+    <div class="play-grid" id="i4grid" style="grid-template-columns:repeat(4,1fr);"></div>
+    <div id="i4result"></div>
+  `;
+  
+  const grid = document.getElementById('i4grid');
+  [...dates].sort(() => Math.random() - 0.5).forEach(d => {
+    const el = document.createElement('div'); 
+    el.className = 'item'; 
+    el.innerHTML = `<div class="emoji">🛢️</div><div>${d}</div>`;
+    el.onclick = () => { 
+      if(ended || el.dataset.done) return; 
+      if(d === dates[current]){ 
+        el.dataset.done = 1; 
+        el.style.background = 'rgba(46,204,113,0.2)'; 
+        el.style.borderColor = '#2ecc71';
+        score += 25; 
+        current++; 
+        if(current === 4){ 
+          ended = true; 
+          reward('inventory', 4, score, 50); 
+          document.getElementById('i4result').innerHTML = `<div class="result">Perfect FIFO rotation!<br>Score: ${score}</div>`; 
+        } 
+      } else { 
+        el.style.background = 'rgba(231,76,60,0.2)'; 
+        el.style.borderColor = '#e74c3c';
+        score -= 10; 
+        setTimeout(() => {
+            el.style.background = '#1A1A1A';
+            el.style.borderColor = '#3a3a3a';
+        }, 400); 
+      } 
+    }; 
+    grid.appendChild(el);
+  });
+}
+
+function renderInventory5(){
+  const qs = [
+    {q:"Large batches of inventory protect the company from running out of stock and are a Lean best practice.", a:false}, 
+    {q:"Work-In-Progress (WIP) is considered a form of inventory waste.", a:true}, 
+    {q:"Inventory takes up valuable floor space and hides production problems.", a:true}
+  ]; 
+  let idx = 0, score = 0, ended = false;
+  
+  modalBody.innerHTML = `
+    <div class="game-top">
+      <div class="pill">Question: <span id="i5idx">1</span>/3</div>
+    </div>
+    <div class="info">Inventory Trivia: Test your knowledge.</div>
+    <div class="decision">
+      <div class="name" id="i5q" style="text-align:center;">${qs[0].q}</div>
+      <div class="btn-row" style="margin-top:20px">
+        <button class="btn green" onclick="ansI5(true)">TRUE</button>
+        <button class="btn red" onclick="ansI5(false)">FALSE</button>
+      </div>
+    </div>
+    <div id="i5result"></div>
+  `;
+  
+  window.ansI5 = function(ans){ 
+    if(ended) return; 
+    if(ans === qs[idx].a) score += 33; 
+    
+    idx++; 
+    if(idx < qs.length){ 
+      document.getElementById('i5idx').textContent = idx + 1; 
+      document.getElementById('i5q').textContent = qs[idx].q; 
+    } else { 
+      ended = true; 
+      if(score === 99) score = 100;
+      reward('inventory', 5, score, 50); 
+      document.getElementById('i5result').innerHTML = `<div class="result">Trivia Complete!<br>Score: ${score}</div>`; 
+      document.querySelector('.btn-row').style.display = 'none'; 
+    } 
+  };
+}
+
+
+/* ==========================================
+   M - MOTION MINI GAMES
+========================================== */
+function renderMotion1(){
+  let score=0, ended=false, placed=0;
+  modalBody.innerHTML = `
+    <div class="info">Motion Waste: Unnecessary movement by employees. Click the tools scattered across the room to bring them to the ergonomic "Strike Zone" (workbench).</div>
+    <div style="display:flex; justify-content:space-between; margin:20px 0; gap:20px;">
+      <div id="m1room" style="flex:1; border:2px dashed #444; min-height:150px; display:flex; flex-wrap:wrap; gap:10px; padding:10px;"></div>
+      <div id="m1bench" style="flex:1; border:2px solid #e67e22; background:rgba(230,126,34,0.1); min-height:150px; display:flex; flex-wrap:wrap; gap:10px; padding:10px; align-content:flex-start;">
+        <div style="width:100%; font-weight:bold; color:#e67e22; margin-bottom:10px;">Ergonomic Workbench</div>
+      </div>
+    </div>
+    <div id="m1result"></div>
+  `;
+  const room = document.getElementById('m1room');
+  const bench = document.getElementById('m1bench');
+  const tools = ['🔧','🔨','🪛','🗜️','📏'];
+  tools.forEach(t => {
+    const d = document.createElement('div');
+    d.className = 'item';
+    d.style.padding = '10px';
+    d.innerHTML = `<div class="emoji">${t}</div>`;
+    d.onclick = () => {
+      if(ended || d.parentElement === bench) return;
+      bench.appendChild(d);
+      placed++; score+=20;
+      if(placed === 5){
+        ended=true; reward('motion',1,score,50);
+        document.getElementById('m1result').innerHTML = `<div class="result">Tools moved to Point of Use! Motion waste eliminated.<br>Score: 100</div>`;
+      }
+    };
+    room.appendChild(d);
+  });
+}
+
+function renderMotion2(){
+  let score = 100, ended = false, timer;
+  modalBody.innerHTML = `
+    <div class="game-top">
+      <div class="pill">Target: 10mm Wrench 🔧</div>
+      <div class="pill">Score: <span id="m2score">100</span></div>
+    </div>
+    <div class="info">Motion Waste: Searching for tools is wasted motion. Find the 10mm Wrench hidden in this disorganized drawer as fast as you can!</div>
+    <div class="play-grid" id="m2grid" style="grid-template-columns:repeat(5,1fr); background:#111; padding:12px; border:2px solid #333; border-radius:12px;"></div>
+    <div id="m2result"></div>
+  `;
+  const grid = document.getElementById('m2grid');
+  const items = Array(25).fill('🔩');
+  items[Math.floor(Math.random() * 25)] = '🔧'; 
+
+  timer = setInterval(() => {
+    if(ended) return;
+    score = Math.max(0, score - 5);
+    document.getElementById('m2score').textContent = score;
+    if(score === 0) {
+        ended = true; clearInterval(timer);
+        reward('motion', 2, 0, 50);
+        document.getElementById('m2result').innerHTML = '<div class="result">Time ran out! Searching wastes too much time. Score: 0</div>';
+    }
+  }, 1000);
+
+  items.forEach(it => {
+    const d = document.createElement('div');
+    d.className = 'item';
+    d.style.fontSize = '24px';
+    d.style.minHeight = '50px';
+    d.textContent = it;
+    d.onclick = () => {
+      if(ended) return;
+      if(it === '🔧'){
+        ended = true; clearInterval(timer);
+        d.style.background = '#2ecc71';
+        d.style.borderColor = '#2ecc71';
+        reward('motion', 2, score, 50);
+        document.getElementById('m2result').innerHTML = `<div class="result">Found it! A 5S system would eliminate this searching.<br>Score: ${score}</div>`;
+      } else {
+        d.style.opacity = '0.2';
+        score = Math.max(0, score - 5);
+        document.getElementById('m2score').textContent = score;
+      }
+    };
+    grid.appendChild(d);
+  });
+}
+
+function renderMotion3(){
+  let step = 0, score = 0, ended = false;
+  const path = [0, 2, 0, 1, 2];
+  
+  modalBody.innerHTML = `
+    <div class="info">Spaghetti Diagram: Trace the worker's current path to see how much motion is wasted walking back and forth. Click the stations in the exact order: <br><br><b>A ➡️ C ➡️ A ➡️ B ➡️ C</b></div>
+    <div class="play-grid" id="m3grid" style="grid-template-columns:repeat(3,1fr); gap:20px; margin-top:20px;">
+      <div class="item" onclick="ansM3(0)"><div>A</div><div class="emoji">📦</div><div class="small">Parts Bin</div></div>
+      <div class="item" onclick="ansM3(1)"><div>B</div><div class="emoji">⚙️</div><div class="small">Assembly</div></div>
+      <div class="item" onclick="ansM3(2)"><div>C</div><div class="emoji">🔧</div><div class="small">Tool Rack</div></div>
+    </div>
+    <div id="m3result"></div>
+  `;
+  
+  window.ansM3 = function(val){
+    if(ended) return;
+    if(val === path[step]){
+      step++;
+      score += 20;
+      const el = document.getElementById('m3grid').children[val];
+      el.style.borderColor = '#e67e22';
+      setTimeout(()=> el.style.borderColor = '#3a3a3a', 300);
+
+      if(step === path.length){
+        ended = true;
+        reward('motion', 3, score, 50);
+        document.getElementById('m3result').innerHTML = `<div class="result">Path traced! Look at all that crisscrossing. Moving C and A closer to B will eliminate this Motion waste.<br>Score: ${score}</div>`;
+      }
+    } else {
+      score = Math.max(0, score - 10);
+      const el = document.getElementById('m3grid').children[val];
+      el.style.borderColor = 'red';
+      setTimeout(()=> el.style.borderColor = '#3a3a3a', 300);
+    }
+  };
+}
+
+function renderMotion4(){
+  const tools = [
+    {name:'Tape Measure (Used every minute)', zone:'primary'},
+    {name:'Power Drill (Used once a day)', zone:'secondary'},
+    {name:'Archived Blueprints (Used once a year)', zone:'away'}
+  ];
+  let current = 0, score = 0, ended = false;
+  
+  modalBody.innerHTML = `
+    <div class="game-top">
+      <div class="pill">Item: <span id="m4idx">1</span>/3</div>
+      <div class="pill">Score: <span id="m4score">0</span></div>
+    </div>
+    <div class="info">Frequency Sort: Place items intelligently to minimize reaching and walking.</div>
+    <div class="decision">
+      <div class="name" id="m4name" style="font-size:24px; text-align:center;">${tools[0].name}</div>
+      <div class="btn-row" style="margin-top:20px; flex-direction:column; gap:10px; width:100%;">
+        <button class="btn green" onclick="ansM4('primary')">Primary Zone (Within arm's reach)</button>
+        <button class="btn blue" onclick="ansM4('secondary')">Secondary Zone (A few steps away)</button>
+        <button class="btn secondary" onclick="ansM4('away')">Away from Desk (Storage cabinet)</button>
+      </div>
+    </div>
+    <div id="m4result"></div>
+  `;
+  
+  window.ansM4 = function(zone){
+    if(ended) return;
+    if(zone === tools[current].zone) score += 33;
+    else score -= 10;
+    
+    current++;
+    document.getElementById('m4score').textContent = score;
+    
+    if(current < tools.length){
+      document.getElementById('m4idx').textContent = current + 1;
+      document.getElementById('m4name').textContent = tools[current].name;
+    } else {
+      ended = true;
+      if(score === 99) score = 100;
+      reward('motion', 4, Math.max(0,score), 50);
+      document.getElementById('m4result').innerHTML = `<div class="result">Ergonomics sorted! Frequently used items should be closest.<br>Score: ${Math.max(0,score)}</div>`;
+      document.querySelector('.btn-row').style.display = 'none';
+    }
+  };
+}
+
+function renderMotion5(){
+  const qs = [
+    {q:"Transport refers to moving products, while Motion refers to moving people or equipment.", a:true}, 
+    {q:"Searching for a digital file in a disorganized computer folder is considered Motion waste.", a:true}, 
+    {q:"To eliminate motion waste, you should just force employees to work faster.", a:false}
+  ]; 
+  let idx = 0, score = 0, ended = false;
+  
+  modalBody.innerHTML = `
+    <div class="game-top">
+      <div class="pill">Question: <span id="m5idx">1</span>/3</div>
+    </div>
+    <div class="info">Motion Trivia: Test your knowledge.</div>
+    <div class="decision">
+      <div class="name" id="m5q" style="text-align:center;">${qs[0].q}</div>
+      <div class="btn-row" style="margin-top:20px">
+        <button class="btn green" onclick="ansM5(true)">TRUE</button>
+        <button class="btn red" onclick="ansM5(false)">FALSE</button>
+      </div>
+    </div>
+    <div id="m5result"></div>
+  `;
+  
+  window.ansM5 = function(ans){ 
+    if(ended) return; 
+    if(ans === qs[idx].a) score += 33; 
+    
+    idx++; 
+    if(idx < qs.length){ 
+      document.getElementById('m5idx').textContent = idx + 1; 
+      document.getElementById('m5q').textContent = qs[idx].q; 
+    } else { 
+      ended = true; 
+      if(score === 99) score = 100;
+      reward('motion', 5, Math.max(0,score), 50); 
+      document.getElementById('m5result').innerHTML = `<div class="result">Trivia Complete!<br>Score: ${Math.max(0,score)}</div>`; 
+      document.querySelector('.btn-row').style.display = 'none'; 
+    } 
+  };
+}
+
+
+/* ==========================================
+   W - WAITING MINI GAMES
+========================================== */
+function renderWaiting1(){
+  let ended=false;
+  modalBody.innerHTML = `
+    <div class="info">Waiting Waste: Idle time created when parts, people, or machines are not ready. Identify the bottleneck causing the line to wait.</div>
+    <div class="play-grid" style="grid-template-columns:repeat(3, 1fr);">
+      <div class="item" style="border-color:#2ecc71;" onclick="ansW(false)">
+        <div class="emoji">⚙️</div><div>Machine A</div><div class="small">Output: 100/hr</div>
+      </div>
+      <div class="item" style="border-color:#e74c3c; background:rgba(231,76,60,0.1);" onclick="ansW(true)">
+        <div class="emoji">⚠️</div><div>Machine B</div><div class="small">Output: 20/hr (Jammed)</div>
+      </div>
+      <div class="item" style="border-color:#2ecc71;" onclick="ansW(false)">
+        <div class="emoji">⚙️</div><div>Machine C</div><div class="small">Output: 100/hr (Waiting)</div>
+      </div>
+    </div>
+    <div id="w1result"></div>
+  `;
+  window.ansW = function(isBottleneck){
+    if(ended) return; ended=true;
+    if(isBottleneck){
+      reward('waiting',1,100,50);
+      document.getElementById('w1result').innerHTML = `<div class="result">Bottleneck identified! Fixing Machine B will eliminate Waiting waste.<br>Score: 100</div>`;
+    } else {
+      reward('waiting',1,0,50);
+      document.getElementById('w1result').innerHTML = `<div class="result">Incorrect. You clicked a machine that isn't the root cause of the delay. Score: 0</div>`;
+    }
+  }
+}
+
+function renderWaiting2(){
+  let ended = false;
+  modalBody.innerHTML = `
+    <div class="info">Line Balancing: Operators 1 and 3 are standing around waiting because Operator 2 is overloaded. Click the overloaded operator to redistribute their tasks and balance the line!</div>
+    <div class="play-grid" id="w2grid" style="grid-template-columns:repeat(3,1fr); gap:16px;">
+      <div class="item" onclick="ansW2(false)">
+        <div class="emoji">👷</div><div>Operator 1</div><div class="small" style="color:#f1c40f;">Cycle Time: 2 mins (Waiting)</div>
+      </div>
+      <div class="item" onclick="ansW2(true)" style="border-color:#e74c3c;">
+        <div class="emoji">🥵</div><div>Operator 2</div><div class="small" style="color:#e74c3c; font-weight:bold;">Cycle Time: 12 mins (Overloaded)</div>
+      </div>
+      <div class="item" onclick="ansW2(false)">
+        <div class="emoji">👷</div><div>Operator 3</div><div class="small" style="color:#f1c40f;">Cycle Time: 2 mins (Waiting)</div>
+      </div>
+    </div>
+    <div id="w2result"></div>
+  `;
+  window.ansW2 = function(isOverloaded){
+    if(ended) return; ended = true;
+    if(isOverloaded){
+      reward('waiting', 2, 100, 50);
+      document.getElementById('w2result').innerHTML = `<div class="result">Correct! Reallocating tasks balances the line so everyone works at a steady pace of ~5 mins. Waiting eliminated!<br>Score: 100</div>`;
+      document.getElementById('w2grid').children[1].style.borderColor = '#2ecc71';
+      document.getElementById('w2grid').children[1].style.background = 'rgba(46,204,113,0.1)';
+      document.getElementById('w2grid').children[1].innerHTML = `<div class="emoji">👷</div><div>Operator 2</div><div class="small" style="color:#2ecc71;">Cycle Time: 5 mins</div>`;
+    } else {
+      reward('waiting', 2, 0, 50);
+      document.getElementById('w2result').innerHTML = `<div class="result">Incorrect. That operator is already waiting. Score: 0</div>`;
+    }
+  };
+}
+
+function renderWaiting3(){
+  let score = 100, ended = false, timer;
+  modalBody.innerHTML = `
+    <div class="game-top">
+      <div class="pill">Time remaining: <span id="w3time">10</span>s</div>
+      <div class="pill">Score: <span id="w3score">100</span></div>
+    </div>
+    <div class="info">Approval Delays: Production is halted waiting for a manager's signature. Find the hidden Manager (🕴️) among the workers (👷) to get the approval fast!</div>
+    <div class="play-grid" id="w3grid" style="grid-template-columns:repeat(5,1fr);"></div>
+    <div id="w3result"></div>
+  `;
+  
+  const grid = document.getElementById('w3grid');
+  const items = Array(25).fill('👷');
+  items[Math.floor(Math.random() * 25)] = '🕴️'; 
+
+  let time = 10;
+  timer = setInterval(() => {
+    if(ended) return;
+    time--;
+    document.getElementById('w3time').textContent = time;
+    score = Math.max(0, score - 10);
+    document.getElementById('w3score').textContent = score;
+    
+    if(time <= 0) {
+        ended = true; clearInterval(timer);
+        reward('waiting', 3, 0, 50);
+        document.getElementById('w3result').innerHTML = '<div class="result">Time ran out! The line was stopped too long waiting for an approval. Score: 0</div>';
+    }
+  }, 1000);
+
+  items.forEach(it => {
+    const d = document.createElement('div');
+    d.className = 'item';
+    d.style.fontSize = '24px';
+    d.textContent = it;
+    d.onclick = () => {
+      if(ended) return;
+      if(it === '🕴️'){
+        ended = true; clearInterval(timer);
+        d.style.background = '#2ecc71';
+        d.style.borderColor = '#2ecc71';
+        reward('waiting', 3, score, 50);
+        document.getElementById('w3result').innerHTML = `<div class="result">Signature obtained! (Pro-tip: Empowering frontline workers eliminates this wait completely).<br>Score: ${score}</div>`;
+      } else {
+        d.style.opacity = '0.2';
+        score = Math.max(0, score - 5);
+        document.getElementById('w3score').textContent = score;
+      }
+    };
+    grid.appendChild(d);
+  });
+}
+
+function renderWaiting4(){
+  let ended = false;
+  modalBody.innerHTML = `
+    <div class="info">Starved Machine: The CNC machine has stopped because it's "starved" for parts. Click the empty bin that is causing the delay!</div>
+    <div class="play-grid" id="w4grid" style="grid-template-columns:repeat(4,1fr);">
+      <div class="item" onclick="ansW4(false)">
+        <div class="emoji">📦</div><div>Bin A</div><div class="small" style="color:#2ecc71;">Qty: 50/50</div>
+      </div>
+      <div class="item" onclick="ansW4(false)">
+        <div class="emoji">📦</div><div>Bin B</div><div class="small" style="color:#f1c40f;">Qty: 25/50</div>
+      </div>
+      <div class="item" onclick="ansW4(true)">
+        <div class="emoji">🪹</div><div>Bin C</div><div class="small" style="color:#e74c3c; font-weight:bold;">Qty: 0/50 (EMPTY)</div>
+      </div>
+      <div class="item" onclick="ansW4(false)">
+        <div class="emoji">📦</div><div>Bin D</div><div class="small" style="color:#2ecc71;">Qty: 48/50</div>
+      </div>
+    </div>
+    <div id="w4result"></div>
+  `;
+  window.ansW4 = function(isEmpty){
+    if(ended) return; ended = true;
+    if(isEmpty){
+      reward('waiting', 4, 100, 50);
+      document.getElementById('w4result').innerHTML = `<div class="result">Correct! A Kanban system would have signaled for a refill before Bin C ran out, preventing this wait.<br>Score: 100</div>`;
+      document.getElementById('w4grid').children[2].style.borderColor = '#2ecc71';
+      document.getElementById('w4grid').children[2].style.background = 'rgba(46,204,113,0.1)';
+    } else {
+      reward('waiting', 4, 0, 50);
+      document.getElementById('w4result').innerHTML = `<div class="result">Incorrect. That bin still has parts. Score: 0</div>`;
+    }
+  };
+}
+
+function renderWaiting5(){
+  const qs = [
+    {q:"Waiting for a computer program to load or a file to download is a form of Waiting waste.", a:true}, 
+    {q:"If a machine is running automatically, the operator should just stand and watch it to be safe.", a:false}, 
+    {q:"Line balancing is a Lean tool used specifically to reduce waiting time between workstations.", a:true}
+  ]; 
+  let idx = 0, score = 0, ended = false;
+  
+  modalBody.innerHTML = `
+    <div class="game-top">
+      <div class="pill">Question: <span id="w5idx">1</span>/3</div>
+    </div>
+    <div class="info">Waiting Trivia: Test your knowledge.</div>
+    <div class="decision">
+      <div class="name" id="w5q" style="text-align:center; padding:0 20px;">${qs[0].q}</div>
+      <div class="btn-row" style="margin-top:20px">
+        <button class="btn green" onclick="ansW5(true)">TRUE</button>
+        <button class="btn red" onclick="ansW5(false)">FALSE</button>
+      </div>
+    </div>
+    <div id="w5result"></div>
+  `;
+  
+  window.ansW5 = function(ans){ 
+    if(ended) return; 
+    if(ans === qs[idx].a) score += 33; 
+    
+    idx++; 
+    if(idx < qs.length){ 
+      document.getElementById('w5idx').textContent = idx + 1; 
+      document.getElementById('w5q').textContent = qs[idx].q; 
+    } else { 
+      ended = true; 
+      if(score === 99) score = 100;
+      reward('waiting', 5, score, 50); 
+      document.getElementById('w5result').innerHTML = `<div class="result">Trivia Complete!<br>Score: ${score}</div>`; 
+      document.querySelector('.btn-row').style.display = 'none'; 
+    } 
+  };
+}
+
+
+/* ==========================================
+   O - OVERPROCESSING MINI GAMES
+========================================== */
+function renderOverprocessing1(){
+  let ended=false;
+  modalBody.innerHTML = `
+    <div class="info">Overprocessing Waste: Doing more work, adding more components, or having more steps in a product or service than is required by the customer. Click the redundant step.</div>
+    <div class="decision" style="gap:10px;">
+      <button class="btn secondary" onclick="ansOPR(false)" style="width:100%;">1. Cut material to size</button>
+      <button class="btn secondary" onclick="ansOPR(false)" style="width:100%;">2. Assemble parts</button>
+      <button class="btn secondary" onclick="ansOPR(true)" style="width:100%; border:1px solid #9b59b6;">3. Polish internal components that will never be seen</button>
+      <button class="btn secondary" onclick="ansOPR(false)" style="width:100%;">4. Package for shipping</button>
+    </div>
+    <div id="oprresult"></div>
+  `;
+  window.ansOPR = function(isWaste){
+    if(ended) return; ended=true;
+    if(isWaste){
+      reward('overprocessing',1,100,50);
+      document.getElementById('oprresult').innerHTML = `<div class="result">Correct! Over-polishing is Overprocessing.<br>Score: 100</div>`;
+    } else {
+      reward('overprocessing',1,0,50);
+      document.getElementById('oprresult').innerHTML = `<div class="result">Incorrect. That step is required. Score: 0</div>`;
+    }
+  }
+}
+
+function renderOverprocessing2(){
+  let ended = false;
+  modalBody.innerHTML = `
+    <div class="info">Overprocessing Waste: Working to a higher standard than the customer requires wastes time and tool life. Identify the over-engineered specification.</div>
+    <div class="decision" style="gap:10px;">
+      <div class="name">Customer Request: A standard steel bracket for a warehouse shelf.</div>
+      <div class="btn-row" style="margin-top:20px; flex-direction:column; gap:10px; width:100%; max-width:400px;">
+        <button class="btn secondary" onclick="ansOP2(false)" style="padding:15px;">Cut steel to within +/- 2.0mm</button>
+        <button class="btn secondary" onclick="ansOP2(true)" style="padding:15px; border:1px solid #9b59b6;">Machine bracket to +/- 0.001mm precision</button>
+        <button class="btn secondary" onclick="ansOP2(false)" style="padding:15px;">Paint bracket with standard anti-rust coating</button>
+      </div>
+    </div>
+    <div id="op2result"></div>
+  `;
+  window.ansOP2 = function(isWaste){
+    if(ended) return; ended = true;
+    if(isWaste){
+      reward('overprocessing', 2, 100, 50);
+      document.getElementById('op2result').innerHTML = `<div class="result">Correct! Machining a simple bracket to aerospace tolerances is severe Overprocessing.<br>Score: 100</div>`;
+    } else {
+      reward('overprocessing', 2, 0, 50);
+      document.getElementById('op2result').innerHTML = `<div class="result">Incorrect. That is a reasonable standard for the product. Score: 0</div>`;
+    }
+  };
+}
+
+function renderOverprocessing3(){
+  let score = 0, ended = false, removed = 0;
+  modalBody.innerHTML = `
+    <div class="game-top">
+      <div class="pill">Steps Removed: <span id="op3count">0</span> / 2</div>
+    </div>
+    <div class="info">Redundant Inspections: Inspecting the same part multiple times adds no value to the product. Click the two redundant inspection steps to remove them!</div>
+    <div class="play-grid" id="op3grid" style="grid-template-columns:repeat(2,1fr); gap:16px;"></div>
+    <div id="op3result"></div>
+  `;
+  const grid = document.getElementById('op3grid');
+  
+  const steps = [
+    { text: "1. Assemble Part", type: "value" },
+    { text: "2. Operator Inspection", type: "inspect" },
+    { text: "3. Supervisor Inspection", type: "redundant" },
+    { text: "4. QA Dept Inspection", type: "redundant" }
+  ];
+
+  steps.forEach((step) => {
+    const d = document.createElement('div');
+    d.className = 'item';
+    d.innerHTML = `<div>${step.text}</div>`;
+    d.onclick = () => {
+      if(ended || d.dataset.removed) return;
+      if(step.type === 'redundant'){
+        d.dataset.removed = 1;
+        d.style.visibility = 'hidden';
+        removed++;
+        score += 50;
+        document.getElementById('op3count').textContent = removed;
+        if(removed === 2){
+          ended = true; 
+          reward('overprocessing', 3, score, 50);
+          document.getElementById('op3result').innerHTML = `<div class="result">Process streamlined! We trust our operators to build quality in at the source.<br>Score: 100</div>`;
+        }
+      } else {
+        score -= 20;
+        d.style.borderColor = 'red'; setTimeout(()=>d.style.borderColor='#3a3a3a', 300);
+      }
+    };
+    grid.appendChild(d);
+  });
+}
+
+function renderOverprocessing4(){
+  let score = 0, found = 0, ended = false;
+  modalBody.innerHTML = `
+    <div class="info">Feature Creep: The customer ordered a basic, functional desk lamp. Click the 3 features that represent Overprocessing (adding things the customer didn't ask or pay for).</div>
+    <div class="play-grid" id="op4grid" style="grid-template-columns:repeat(3,1fr);"></div>
+    <div id="op4result"></div>
+  `;
+  const grid = document.getElementById('op4grid');
+  const features = [
+    { icon: '💡', name: 'LED Bulb', waste: false },
+    { icon: '🔌', name: 'Power Cord', waste: false },
+    { icon: '🔊', name: 'Bluetooth Speaker', waste: true },
+    { icon: '🔘', name: 'On/Off Switch', waste: false },
+    { icon: '🌈', name: 'RGB Mood Lighting', waste: true },
+    { icon: '🌡️', name: 'Built-in Thermometer', waste: true }
+  ];
+
+  features.sort(() => Math.random() - 0.5).forEach((f) => {
+    const d = document.createElement('div');
+    d.className = 'item';
+    d.innerHTML = `<div class="emoji">${f.icon}</div><div class="small">${f.name}</div>`;
+    d.onclick = () => {
+      if(ended || d.dataset.clicked) return;
+      d.dataset.clicked = 1;
+      if(f.waste){
+        d.style.borderColor = '#9b59b6';
+        d.style.background = 'rgba(155,89,182,0.2)';
+        found++;
+        score += 33;
+        if(found === 3){
+          ended = true; 
+          if(score === 99) score = 100;
+          reward('overprocessing', 4, score, 50);
+          document.getElementById('op4result').innerHTML = `<div class="result">Unnecessary features removed! Overprocessing eliminated.<br>Score: ${score}</div>`;
+        }
+      } else {
+        score -= 10;
+        d.style.borderColor = 'red'; setTimeout(()=>d.style.borderColor='#3a3a3a', 300);
+      }
+    };
+    grid.appendChild(d);
+  });
+}
+
+function renderOverprocessing5(){
+  const qs = [
+    {q:"Re-entering the same data into two different software systems is an example of Overprocessing.", a:true}, 
+    {q:"Overprocessing is usually caused by having too little equipment.", a:false}, 
+    {q:"Providing packaging that is far more robust and expensive than necessary for shipping is Overprocessing.", a:true}
+  ]; 
+  let idx = 0, score = 0, ended = false;
+  
+  modalBody.innerHTML = `
+    <div class="game-top">
+      <div class="pill">Question: <span id="op5idx">1</span>/3</div>
+    </div>
+    <div class="info">Overprocessing Trivia: Test your knowledge.</div>
+    <div class="decision">
+      <div class="name" id="op5q" style="text-align:center; padding:0 20px;">${qs[0].q}</div>
+      <div class="btn-row" style="margin-top:20px">
+        <button class="btn green" onclick="ansOP5(true)">TRUE</button>
+        <button class="btn red" onclick="ansOP5(false)">FALSE</button>
+      </div>
+    </div>
+    <div id="op5result"></div>
+  `;
+  
+  window.ansOP5 = function(ans){ 
+    if(ended) return; 
+    if(ans === qs[idx].a) score += 33; 
+    
+    idx++; 
+    if(idx < qs.length){ 
+      document.getElementById('op5idx').textContent = idx + 1; 
+      document.getElementById('op5q').textContent = qs[idx].q; 
+    } else { 
+      ended = true; 
+      if(score === 99) score = 100;
+      reward('overprocessing', 5, score, 50); 
+      document.getElementById('op5result').innerHTML = `<div class="result">Trivia Complete!<br>Score: ${score}</div>`; 
+      document.querySelector('.btn-row').style.display = 'none'; 
+    } 
+  };
+}
+
+
+/* ==========================================
+   O - OVERPRODUCTION MINI GAMES
+========================================== */
+function renderOverproduction1(){
+  let count = 0, score = 0, ended = false, timer;
+  modalBody.innerHTML = `
+    <div class="game-top">
+      <div class="pill">Customer Order: 10 Units</div>
+      <div class="pill">Produced: <span id="opProd">0</span></div>
+    </div>
+    <div class="info">Overproduction Waste: Making more than needed. Press STOP exactly when 10 units are produced!</div>
+    <div class="decision">
+      <button class="btn red" id="opStop" style="font-size:24px; padding:20px;">STOP MACHINE 🛑</button>
+    </div>
+    <div id="opResult"></div>
+  `;
+  timer = setInterval(() => {
+    if (ended) return;
+    count++;
+    document.getElementById('opProd').textContent = count;
+    if (count > 15) {
+      ended = true; clearInterval(timer);
+      reward('overproduction', 1, 0, 50);
+      document.getElementById('opResult').innerHTML = `<div class="result">Massive Overproduction! Waste created.<br>Score: 0</div>`;
+    }
+  }, 400);
+  
+  document.getElementById('opStop').onclick = () => {
+    if (ended) return;
+    ended = true; clearInterval(timer);
+    if (count === 10) score = 100;
+    else if (count < 10) score = count * 5; 
+    else score = Math.max(0, 100 - (count - 10) * 20); 
+    reward('overproduction', 1, score, 50);
+    document.getElementById('opResult').innerHTML = `<div class="result">Machine stopped at ${count}.<br>Score: ${score}</div>`;
+  };
+}
+
+function renderOverproduction2(){
+  let ended = false;
+  modalBody.innerHTML = `
+    <div class="info">Push vs. Pull: Overproduction is often caused by a "Push" system (making goods based on a guess/forecast). Which of these represents a Lean "Pull" system?</div>
+    <div class="decision" style="gap:10px;">
+      <div class="btn-row" style="margin-top:10px; flex-direction:column; gap:16px; width:100%; max-width:500px;">
+        <button class="btn secondary" onclick="ansOPD2(false)" style="padding:20px;">System A: Run machines at 100% capacity to maximize utilization, storing extras in a warehouse.</button>
+        <button class="btn secondary" onclick="ansOPD2(true)" style="padding:20px; border:1px solid #e74c3c;">System B: Only produce a part when the downstream customer (or process) requests it.</button>
+      </div>
+    </div>
+    <div id="opd2result"></div>
+  `;
+  window.ansOPD2 = function(isPull){
+    if(ended) return; ended = true;
+    if(isPull){
+      reward('overproduction', 2, 100, 50);
+      document.getElementById('opd2result').innerHTML = `<div class="result">Correct! A Pull system (like Kanban) ensures you only make what is actually ordered.<br>Score: 100</div>`;
+    } else {
+      reward('overproduction', 2, 0, 50);
+      document.getElementById('opd2result').innerHTML = `<div class="result">Incorrect. That is a traditional Push system, which creates massive Overproduction waste. Score: 0</div>`;
+    }
+  };
+}
+
+function renderOverproduction3(){
+  let ended = false;
+  modalBody.innerHTML = `
+    <div class="info">Batch Reduction: Large batches cause Overproduction and hide defects. Click the setup that represents Lean "Single-Piece Flow" (or small batching).</div>
+    <div class="play-grid" id="opd3grid" style="grid-template-columns:1fr 1fr; gap:20px; margin-top:20px;">
+      <div class="item" onclick="ansOPD3(false)" style="min-height:150px;">
+        <div class="emoji">📦📦📦📦<br>📦📦📦📦<br>📦📦📦📦</div>
+        <div style="margin-top:10px;">Batch of 1,000 units</div>
+      </div>
+      <div class="item" onclick="ansOPD3(true)" style="min-height:150px;">
+        <div class="emoji" style="font-size:48px;">📦</div>
+        <div style="margin-top:10px;">Single-Piece Flow</div>
+      </div>
+    </div>
+    <div id="opd3result"></div>
+  `;
+  window.ansOPD3 = function(isLean){
+    if(ended) return; ended = true;
+    if(isLean){
+      reward('overproduction', 3, 100, 50);
+      document.getElementById('opd3result').innerHTML = `<div class="result">Correct! Single-piece flow prevents making too much, too soon.<br>Score: 100</div>`;
+      document.getElementById('opd3grid').children[1].style.borderColor = '#2ecc71';
+      document.getElementById('opd3grid').children[1].style.background = 'rgba(46,204,113,0.1)';
+    } else {
+      reward('overproduction', 3, 0, 50);
+      document.getElementById('opd3result').innerHTML = `<div class="result">Incorrect. Large batches inevitably lead to Overproduction. Score: 0</div>`;
+      document.getElementById('opd3grid').children[0].style.borderColor = 'red';
+    }
+  };
+}
+
+function renderOverproduction4(){
+  let score = 0, count = 0, ended = false;
+  let lastClick = Date.now();
+  
+  modalBody.innerHTML = `
+    <div class="game-top">
+      <div class="pill">Target Pace (Takt Time): ~2 seconds per unit</div>
+      <div class="pill">Produced: <span id="opd4count">0</span> / 5</div>
+    </div>
+    <div class="info">Takt Time Pacing: Overproduction happens when you work faster than customer demand. Click "Produce" 5 times, but wait about 2 seconds between each click!</div>
+    <div class="decision">
+      <button class="btn blue" id="produceBtn" style="font-size:24px; padding:20px;">PRODUCE 1 UNIT ⚙️</button>
+    </div>
+    <div id="opd4result"></div>
+  `;
+  
+  document.getElementById('produceBtn').onclick = () => {
+    if(ended) return;
+    let now = Date.now();
+    let diff = (now - lastClick) / 1000; 
+    lastClick = now;
+    
+    count++;
+    document.getElementById('opd4count').textContent = count;
+    
+    if (count > 1) { 
+        if (diff < 1.0) {
+            score -= 10; 
+        } else if (diff >= 1.5 && diff <= 3.0) {
+            score += 25; 
+        } else {
+            score += 10; 
+        }
+    }
+    
+    if(count === 5){
+      ended = true;
+      if (score > 100) score = 100;
+      if (score < 0) score = 0;
+      reward('overproduction', 4, score, 50);
+      document.getElementById('opd4result').innerHTML = `<div class="result">Production run finished.<br>If you went too fast, you overproduced and lost points. Score: ${score}</div>`;
+      document.getElementById('produceBtn').disabled = true;
+    }
+  };
+}
+
+function renderOverproduction5(){
+  const qs = [
+    {q:"Overproduction is often considered the 'worst' of the 8 wastes because it causes all the other wastes (like excess inventory and transport).", a:true}, 
+    {q:"If workers have free time, it is always better to have them overproduce parts rather than stand idle.", a:false}, 
+    {q:"Producing exactly what the customer needs, exactly when they need it, is known as Just-In-Time (JIT).", a:true}
+  ]; 
+  let idx = 0, score = 0, ended = false;
+  
+  modalBody.innerHTML = `
+    <div class="game-top">
+      <div class="pill">Question: <span id="opd5idx">1</span>/3</div>
+    </div>
+    <div class="info">Overproduction Trivia: Test your knowledge.</div>
+    <div class="decision">
+      <div class="name" id="opd5q" style="text-align:center; padding:0 20px;">${qs[0].q}</div>
+      <div class="btn-row" style="margin-top:20px">
+        <button class="btn green" onclick="ansOPD5(true)">TRUE</button>
+        <button class="btn red" onclick="ansOPD5(false)">FALSE</button>
+      </div>
+    </div>
+    <div id="opd5result"></div>
+  `;
+  
+  window.ansOPD5 = function(ans){ 
+    if(ended) return; 
+    if(ans === qs[idx].a) score += 33; 
+    
+    idx++; 
+    if(idx < qs.length){ 
+      document.getElementById('opd5idx').textContent = idx + 1; 
+      document.getElementById('opd5q').textContent = qs[idx].q; 
+    } else { 
+      ended = true; 
+      if(score === 99) score = 100;
+      reward('overproduction', 5, score, 50); 
+      document.getElementById('opd5result').innerHTML = `<div class="result">Trivia Complete!<br>Score: ${score}</div>`; 
+      document.querySelector('.btn-row').style.display = 'none'; 
+    } 
+  };
+}
+
+
+/* ==========================================
+   D - DEFECTS MINI GAMES
+========================================== */
+function renderDefects1(){
+  let score=0, found=0, ended=false; 
+  modalBody.innerHTML = `
+    <div class="game-top"><div class="pill">Defects found: <span id="d1f">0</span> / 3</div></div>
+    <div class="info">Defects Waste: Errors that require rework or scrap. Find and click the 3 cracked/defective products (⚡).</div>
+    <div class="play-grid" id="d1grid"></div>
+    <div id="d1result"></div>
+  `;
+  const grid = document.getElementById('d1grid'); 
+  const defects = new Set(); 
+  while(defects.size < 3) defects.add(Math.floor(Math.random()*16));
+  
+  for(let i=0; i<16; i++){ 
+    const d = document.createElement('div'); d.className = 'item'; d.innerHTML = `<div class="emoji">📱</div>`;
+    d.onclick = () => { 
+      if(ended || d.classList.contains('tagged')) return; 
+      d.classList.add('tagged'); 
+      if(defects.has(i)){ 
+        d.innerHTML = `<div class="emoji">⚡</div>`; d.style.background='rgba(192,57,43,0.2)'; d.style.borderColor='#c0392b'; 
+        found++; score+=33; document.getElementById('d1f').textContent=found; 
+        if(found===3){ 
+          ended=true; reward('defects',1,100,50); 
+          document.getElementById('d1result').innerHTML = `<div class="result">All defects caught before shipping!<br>Score: 100</div>`; 
+        } 
+      } else { 
+        score-=10; 
+        d.style.borderColor='red'; setTimeout(()=>d.style.borderColor='#3a3a3a', 300);
+      } 
+    }; 
+    grid.appendChild(d);
+  }
+}
+
+function renderDefects2(){
+  let ended = false;
+  modalBody.innerHTML = `
+    <div class="info">Poka-Yoke (Mistake Proofing): Defects are often caused by human error. Which design prevents the worker from inserting the part backwards?</div>
+    <div class="play-grid" id="d2grid" style="grid-template-columns:repeat(2,1fr); gap:20px; margin-top:20px;">
+      <div class="item" onclick="ansD2(false)" style="min-height:180px;">
+        <div class="emoji" style="font-size:60px;">⬛</div>
+        <div style="margin-top:10px; font-weight:bold;">Design A</div>
+        <div class="small">Perfectly square part.<br>Can be inserted 4 different ways.</div>
+      </div>
+      <div class="item" onclick="ansD2(true)" style="min-height:180px;">
+        <div class="emoji" style="font-size:60px;">🧩</div>
+        <div style="margin-top:10px; font-weight:bold;">Design B</div>
+        <div class="small">Asymmetrical part.<br>Only physically fits one way.</div>
+      </div>
+    </div>
+    <div id="d2result"></div>
+  `;
+  window.ansD2 = function(isPokaYoke){
+    if(ended) return; ended = true;
+    if(isPokaYoke){
+      reward('defects', 2, 100, 50);
+      document.getElementById('d2result').innerHTML = `<div class="result">Correct! Design B is a "Poka-Yoke" because it makes it physically impossible to create a defect.<br>Score: 100</div>`;
+      document.getElementById('d2grid').children[1].style.borderColor = '#2ecc71';
+      document.getElementById('d2grid').children[1].style.background = 'rgba(46,204,113,0.1)';
+    } else {
+      reward('defects', 2, 0, 50);
+      document.getElementById('d2result').innerHTML = `<div class="result">Incorrect. Design A relies on the worker paying 100% attention all the time, which will eventually lead to a defect. Score: 0</div>`;
+      document.getElementById('d2grid').children[0].style.borderColor = 'red';
+    }
+  };
+}
+
+function renderDefects3(){
+  let step = 0, score = 0, ended = false;
+  const whys = [
+    "Problem: The machine produced a scratched screen.",
+    "Why 1: Because there was debris on the conveyor belt.",
+    "Why 2: Because the air filter above the belt is clogged.",
+    "Why 3: Because it hasn't been changed in 6 months.",
+    "Why 4: Because there is no preventative maintenance schedule.",
+    "Why 5: Because no one was assigned ownership of that machine."
+  ];
+  
+  modalBody.innerHTML = `
+    <div class="info">Root Cause Analysis (5 Whys): To eliminate defects permanently, we don't just fix the symptom; we ask "Why?" until we find the root cause. Click the button to drill down!</div>
+    <div class="decision">
+      <div class="name" id="d3text" style="text-align:center; min-height:60px; color:#e74c3c;">${whys[0]}</div>
+      <button class="btn blue" id="whyBtn" onclick="ansD3()" style="font-size:20px; padding:15px 30px; margin-top:20px;">Ask "Why?" 🔍</button>
+    </div>
+    <div id="d3result"></div>
+  `;
+  
+  window.ansD3 = function(){
+    if(ended) return;
+    step++;
+    score += 20;
+    
+    const textEl = document.getElementById('d3text');
+    textEl.innerHTML += `<br><br><span style="color:#fff;">${whys[step]}</span>`;
+    
+    if(step === 5){
+      ended = true;
+      reward('defects', 3, score, 50);
+      document.getElementById('d3result').innerHTML = `<div class="result">Root Cause Found! Assigning ownership prevents the filter from clogging, eliminating the scratches forever.<br>Score: ${score}</div>`;
+      document.getElementById('whyBtn').style.display = 'none';
+    }
+  };
+}
+
+function renderDefects4(){
+  const items = [
+    { name: 'Motor', status: 'Passed Inspection', defect: false },
+    { name: 'Circuit Board', status: 'Burnt Resistor', defect: true },
+    { name: 'Chassis', status: 'Scratched Paint', defect: true },
+    { name: 'Screen', status: 'Passed Inspection', defect: false },
+    { name: 'Battery', status: 'Voltage too low', defect: true }
+  ]; 
+  let idx = 0, score = 0, ended = false;
+  
+  modalBody.innerHTML = `
+    <div class="game-top">
+      <div class="pill">Item: <span id="d4idx">1</span>/5</div>
+      <div class="pill">Score: <span id="d4score">0</span></div>
+    </div>
+    <div class="info">Scrap & Rework: Defective products must not reach the customer. Route the good items to Shipping and defective items to Rework.</div>
+    <div class="decision">
+      <div class="name" id="d4name" style="font-size:28px;">${items[0].name}</div>
+      <div class="small" id="d4status" style="font-size:18px; color:#f1c40f; margin-bottom:20px;">Status: ${items[0].status}</div>
+      <div class="btn-row">
+        <button class="btn green" onclick="ansD4(false)" style="padding:15px;">➡️ Ship to Customer</button>
+        <button class="btn red" onclick="ansD4(true)" style="padding:15px;">🔧 Send to Rework</button>
+      </div>
+    </div>
+    <div id="d4result"></div>
+  `;
+  
+  window.ansD4 = function(sentToRework){ 
+    if(ended) return; 
+    if(sentToRework === items[idx].defect) {
+        score += 20; 
+    } else {
+        score -= 10; 
+    }
+    
+    idx++; 
+    document.getElementById('d4score').textContent = score; 
+    
+    if(idx < items.length){ 
+      document.getElementById('d4idx').textContent = idx + 1; 
+      document.getElementById('d4name').textContent = items[idx].name; 
+      document.getElementById('d4status').textContent = "Status: " + items[idx].status; 
+    } else { 
+      ended = true; 
+      reward('defects', 4, Math.max(0,score), 50); 
+      document.getElementById('d4result').innerHTML = `<div class="result">Routing Complete! Note: Reworking items is a massive waste of time and money.<br>Score: ${Math.max(0,score)}</div>`; 
+      document.querySelector('.btn-row').style.display = 'none'; 
+    } 
+  };
+}
+
+function renderDefects5(){
+  const qs = [
+    {q:"Defects are only a waste if the customer notices them.", a:false}, 
+    {q:"Reworking a part to fix a mistake takes extra time, labor, and materials, making it a major Lean waste.", a:true}, 
+    {q:"Standardized Operating Procedures (SOPs) help reduce defects by ensuring everyone does the task the correct way.", a:true}
+  ]; 
+  let idx = 0, score = 0, ended = false;
+  
+  modalBody.innerHTML = `
+    <div class="game-top">
+      <div class="pill">Question: <span id="d5idx">1</span>/3</div>
+    </div>
+    <div class="info">Defects Trivia: Test your knowledge.</div>
+    <div class="decision">
+      <div class="name" id="d5q" style="text-align:center; padding:0 20px;">${qs[0].q}</div>
+      <div class="btn-row" style="margin-top:20px">
+        <button class="btn green" onclick="ansD5(true)">TRUE</button>
+        <button class="btn red" onclick="ansD5(false)">FALSE</button>
+      </div>
+    </div>
+    <div id="d5result"></div>
+  `;
+  
+  window.ansD5 = function(ans){ 
+    if(ended) return; 
+    if(ans === qs[idx].a) score += 33; 
+    
+    idx++; 
+    if(idx < qs.length){ 
+      document.getElementById('d5idx').textContent = idx + 1; 
+      document.getElementById('d5q').textContent = qs[idx].q; 
+    } else { 
+      ended = true; 
+      if(score === 99) score = 100;
+      reward('defects', 5, score, 50); 
+      document.getElementById('d5result').innerHTML = `<div class="result">Trivia Complete!<br>Score: ${score}</div>`; 
+      document.querySelector('.btn-row').style.display = 'none'; 
+    } 
+  };
+}
+
+
+/* ==========================================
+   S - SKILLS MINI GAMES
+========================================== */
+function renderSkills1(){
+  let ended=false;
+  modalBody.innerHTML = `
+    <div class="info">Skills Waste: Not utilizing people's talents, knowledge, or experience. Assign the Senior CNC Programmer to the correct task.</div>
+    <div class="decision">
+      <div class="big">🧑‍💻</div>
+      <div class="name">Senior Engineer</div>
+      <div class="btn-row" style="margin-top:20px; flex-direction:column; gap:10px; width:100%; max-width:300px;">
+        <button class="btn secondary" onclick="ansS(false)">Sweep the factory floor</button>
+        <button class="btn secondary" onclick="ansS(false)">Manually count screws</button>
+        <button class="btn green" onclick="ansS(true)">Optimize Machine Code</button>
+      </div>
+    </div>
+    <div id="s1result"></div>
+  `;
+  window.ansS = function(correct){
+    if(ended) return; ended=true;
+    if(correct){
+      reward('skills',1,100,50);
+      document.getElementById('s1result').innerHTML = `<div class="result">Correct! Utilizing employee skills effectively drives continuous improvement.<br>Score: 100</div>`;
+    } else {
+      reward('skills',1,0,50);
+      document.getElementById('s1result').innerHTML = `<div class="result">Incorrect. You are wasting employee talent! Score: 0</div>`;
+    }
+  }
+}
+
+function renderSkills2(){
+  let ended = false;
+  modalBody.innerHTML = `
+    <div class="info">Cross-Training: The main CNC operator called in sick! To prevent the line from stopping, find the worker who has been cross-trained to run the CNC machine.</div>
+    <div class="play-grid" id="s2grid" style="grid-template-columns:repeat(3,1fr); gap:16px;">
+      <div class="item" onclick="ansS2(false)">
+        <div class="emoji">👩‍🔧</div><div>Worker A</div><div class="small" style="color:#f1c40f;">Skills: Assembly, Packing</div>
+      </div>
+      <div class="item" onclick="ansS2(false)">
+        <div class="emoji">👨‍🏭</div><div>Worker B</div><div class="small" style="color:#f1c40f;">Skills: Welding, Forklift</div>
+      </div>
+      <div class="item" onclick="ansS2(true)">
+        <div class="emoji">👷‍♀️</div><div>Worker C</div><div class="small" style="color:#2ecc71; font-weight:bold;">Skills: Assembly, CNC, Packing</div>
+      </div>
+    </div>
+    <div id="s2result"></div>
+  `;
+  window.ansS2 = function(isCrossTrained){
+    if(ended) return; ended = true;
+    if(isCrossTrained){
+      reward('skills', 2, 100, 50);
+      document.getElementById('s2result').innerHTML = `<div class="result">Correct! Cross-training utilizes your team's potential and creates a flexible workforce.<br>Score: 100</div>`;
+      document.getElementById('s2grid').children[2].style.borderColor = '#2ecc71';
+      document.getElementById('s2grid').children[2].style.background = 'rgba(46,204,113,0.1)';
+    } else {
+      reward('skills', 2, 0, 50);
+      document.getElementById('s2result').innerHTML = `<div class="result">Incorrect. That worker is not certified for the CNC machine. Score: 0</div>`;
+    }
+  };
+}
+
+function renderSkills3(){
+  let score = 0, ideas = 0, ended = false, timer, popTimer;
+  modalBody.innerHTML = `
+    <div class="game-top">
+      <div class="pill">Time: <span id="s3time">12</span>s</div>
+      <div class="pill">Ideas Captured: <span id="s3count">0</span> / 4</div>
+    </div>
+    <div class="info">Kaizen Capture: The people doing the work have the best ideas for improving it. Click the lightbulbs (💡) to listen to their suggestions before they fade away!</div>
+    <div class="play-grid" id="s3grid" style="grid-template-columns:repeat(4,1fr); min-height:150px;"></div>
+    <div id="s3result"></div>
+  `;
+  
+  const grid = document.getElementById('s3grid');
+  for(let i=0; i<8; i++){
+      const d = document.createElement('div');
+      d.className = 'item';
+      d.id = 'worker_' + i;
+      d.innerHTML = `<div class="emoji">👷</div>`;
+      grid.appendChild(d);
+  }
+
+  let time = 12;
+  timer = setInterval(() => {
+    if(ended) return;
+    time--;
+    document.getElementById('s3time').textContent = time;
+    if(time <= 0){
+        ended = true; clearInterval(timer); clearInterval(popTimer);
+        reward('skills', 3, score, 50);
+        document.getElementById('s3result').innerHTML = `<div class="result">Shift ended.<br>Score: ${score}</div>`;
+    }
+  }, 1000);
+
+  popTimer = setInterval(() => {
+      if(ended) return;
+      const r = Math.floor(Math.random() * 8);
+      const worker = document.getElementById('worker_' + r);
+      if(worker.innerHTML.includes('💡')) return; 
+      
+      worker.innerHTML = `<div class="emoji" style="cursor:pointer;" onclick="captureIdea(${r})">💡</div>`;
+      worker.style.background = 'rgba(241,196,15,0.2)';
+      worker.style.borderColor = '#f1c40f';
+      
+      setTimeout(() => {
+          if(!ended && worker.innerHTML.includes('💡')){
+              worker.innerHTML = `<div class="emoji">👷</div>`;
+              worker.style.background = '#1A1A1A';
+              worker.style.borderColor = '#3a3a3a';
+          }
+      }, 1500);
+  }, 800);
+
+  window.captureIdea = function(id){
+      if(ended) return;
+      ideas++;
+      score += 25;
+      document.getElementById('s3count').textContent = ideas;
+      const worker = document.getElementById('worker_' + id);
+      worker.innerHTML = `<div class="emoji">👷</div>`;
+      worker.style.background = 'rgba(46,204,113,0.2)';
+      worker.style.borderColor = '#2ecc71';
+      
+      if(ideas === 4){
+          ended = true; clearInterval(timer); clearInterval(popTimer);
+          reward('skills', 3, 100, 50);
+          document.getElementById('s3result').innerHTML = `<div class="result">Great leadership! You captured 4 process improvements from the floor.<br>Score: 100</div>`;
+      }
+  };
+}
+
+function renderSkills4(){
+  let ended = false;
+  modalBody.innerHTML = `
+    <div class="info">Delegation: Managers wasting time doing routine tasks instead of strategic planning is a waste of Skills. Which task should the Manager DELEGATE to the line supervisor?</div>
+    <div class="decision" style="gap:10px;">
+      <div class="btn-row" style="margin-top:20px; flex-direction:column; gap:10px; width:100%; max-width:400px;">
+        <button class="btn secondary" onclick="ansS4(false)" style="padding:15px;">A: Develop the 5-Year Factory Expansion Strategy</button>
+        <button class="btn secondary" onclick="ansS4(false)" style="padding:15px;">B: Negotiate the Multi-Million Dollar Vendor Contract</button>
+        <button class="btn secondary" onclick="ansS4(true)" style="padding:15px; border:1px solid #2ecc71;">C: Fill out the daily attendance log</button>
+      </div>
+    </div>
+    <div id="s4result"></div>
+  `;
+  window.ansS4 = function(isCorrect){
+    if(ended) return; ended = true;
+    if(isCorrect){
+      reward('skills', 4, 100, 50);
+      document.getElementById('s4result').innerHTML = `<div class="result">Correct! Delegating routine paperwork frees up the manager for high-value strategic work.<br>Score: 100</div>`;
+    } else {
+      reward('skills', 4, 0, 50);
+      document.getElementById('s4result').innerHTML = `<div class="result">Incorrect. That is a high-level strategic task that the manager should keep. Score: 0</div>`;
+    }
+  };
+}
+
+function renderSkills5(){
+  const qs = [
+    {q:"Not using employees' mental and creative abilities is just as wasteful as throwing away physical materials.", a:true}, 
+    {q:"Managers should create all standard operating procedures (SOPs) without asking the workers who actually do the job.", a:false}, 
+    {q:"'Skills' (or Non-Utilized Talent) is often considered the 8th waste, added to the original 7 wastes of Lean.", a:true}
+  ]; 
+  let idx = 0, score = 0, ended = false;
+  
+  modalBody.innerHTML = `
+    <div class="game-top">
+      <div class="pill">Question: <span id="s5idx">1</span>/3</div>
+    </div>
+    <div class="info">Skills Trivia: Test your knowledge.</div>
+    <div class="decision">
+      <div class="name" id="s5q" style="text-align:center; padding:0 20px;">${qs[0].q}</div>
+      <div class="btn-row" style="margin-top:20px">
+        <button class="btn green" onclick="ansS5(true)">TRUE</button>
+        <button class="btn red" onclick="ansS5(false)">FALSE</button>
+      </div>
+    </div>
+    <div id="s5result"></div>
+  `;
+  
+  window.ansS5 = function(ans){ 
+    if(ended) return; 
+    if(ans === qs[idx].a) score += 33; 
+    
+    idx++; 
+    if(idx < qs.length){ 
+      document.getElementById('s5idx').textContent = idx + 1; 
+      document.getElementById('s5q').textContent = qs[idx].q; 
+    } else { 
+      ended = true; 
+      if(score === 99) score = 100;
+      reward('skills', 5, score, 50); 
+      document.getElementById('s5result').innerHTML = `<div class="result">Trivia Complete!<br>Score: ${score}</div>`; 
+      document.querySelector('.btn-row').style.display = 'none'; 
+    } 
+  };
+}
+
+// Initialize Application
+renderSidebar();
+renderMain();
+updateStats();
+</script>
+</body>
+</html>

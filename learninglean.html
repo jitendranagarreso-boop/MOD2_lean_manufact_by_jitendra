@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<script>
+(function(){
+var ns="artifact:ccc9d8e1-c41b-444e-aa27-ac69be635434:";
+var store={};
+var shim={
+  get length(){return Object.keys(store).length;},
+  key:function(n){return Object.keys(store)[n]??null;},
+  getItem:function(k){return Object.prototype.hasOwnProperty.call(store,k)?store[k]:null;},
+  setItem:function(k,v){
+    store[k]=String(v);
+    try{if(window.parent!==window)window.parent.postMessage({type:'iframe-ls-set',ns:ns,key:k,value:String(v)},'*');}catch(e){}
+  },
+  removeItem:function(k){
+    delete store[k];
+    try{if(window.parent!==window)window.parent.postMessage({type:'iframe-ls-remove',ns:ns,key:k},'*');}catch(e){}
+  },
+  clear:function(){
+    Object.keys(store).forEach(function(k){delete store[k];});
+    try{if(window.parent!==window)window.parent.postMessage({type:'iframe-ls-clear',ns:ns},'*');}catch(e){}
+  }
+};
+var ok=false;
+try{Object.defineProperty(window,'localStorage',{get:function(){return shim;},configurable:true,enumerable:true});ok=(window.localStorage===shim);}catch(e){}
+if(!ok){try{Object.defineProperty(window,'localStorage',{value:shim,writable:true,configurable:true,enumerable:true});ok=(window.localStorage===shim);}catch(e){}}
+if(!ok){try{Object.defineProperty(Object.getPrototypeOf(window),'localStorage',{get:function(){return shim;},configurable:true,enumerable:true});}catch(e){}}
+window.addEventListener('message',function(e){
+  if(!e.data||e.data.type!=='iframe-ls-hydrate'||e.data.ns!==ns)return;
+  var fresh=e.data.data;
+  if(fresh&&typeof fresh==='object'){
+    Object.keys(store).forEach(function(k){delete store[k];});
+    Object.keys(fresh).forEach(function(k){store[k]=String(fresh[k]);});
+  }
+});
+try{if(window.parent!==window)window.parent.postMessage({type:'iframe-ls-ready',ns:ns},'*');}catch(e){}
+})();
+</script>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SOLAR-LEAN // RIL_NEXUS</title>
+<link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #040914;
+    --navy-2: #0a1128;
+    --blue: #00f3ff;       /* Neon Cyan */
+    --gold: #ffea00;       /* Cyber Gold */
+    --green: #39ff14;      /* Neon Green */
+    --white: #ffffff;
+    --bg: #02050a;
+    --muted: #5c7c99;
+    --border: #00f3ff44;
+    --surface: #0a1128cc;
+    --danger: #ff003c;     /* Neon Pink/Red */
+    --shadow: 0 0 10px rgba(0, 243, 255, 0.2);
+    --radius: 0px;         /* Sharp edges for gaming vibe */
+    --clip-angle: polygon(15px 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%, 0 15px);
+  }
+
+  * { box-sizing: border-box; }
+  
+  html, body {
+    margin: 0; padding: 0; 
+    background: var(--bg); 
+    color: #e0f2fe; 
+    font-family: "Rajdhani", sans-serif; 
+    font-size: 16px; 
+    line-height: 1.5; 
+    letter-spacing: 0.05em;
+  }
+  
+  body { min-height: 100vh; position: relative; }
+
+  /* Scanline CRT overlay */
+  body::after {
+    content: "";
+    position: fixed;
+    top: 0; left: 0; width: 100vw; height: 100vh;
+    background: repeating-linear-gradient(0deg, rgba(0, 243, 255, 0.03), rgba(0, 243, 255, 0.03) 1px, transparent 1px, transparent 2px);
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  .app { display: grid; grid-template-columns: 280px 1fr; min-height: 100vh; background: transparent; }
+  
+  .sidebar {
+    background: rgba(4, 9, 20, 0.95);
+    color: #fff; padding: 18px 14px; 
+    border-right: 1px solid var(--blue); 
+    box-shadow: 2px 0 15px rgba(0, 243, 255, 0.1);
+    position: sticky; top: 0; height: 100vh; overflow: auto;
+    backdrop-filter: blur(5px);
+  }
+  
+  .sidebar.collapsed { width: 84px; padding-inline: 10px; }
+  .sidebar.collapsed .brand-mini,
+  .sidebar.collapsed .section-title,
+  .sidebar.collapsed .nav-label,
+  .sidebar.collapsed .coming-label { display: none; }
+  .sidebar.collapsed .nav-item { justify-content: center; }
+  .sidebar.collapsed .nav-icon { margin-right: 0; }
+  
+  .sidebar-toggle {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; 
+    background: rgba(0, 243, 255, 0.1);
+    border: 1px solid var(--blue); color: var(--blue); 
+    border-radius: 0; padding: 10px 12px; cursor: pointer; margin-bottom: 16px;
+    text-transform: uppercase; font-weight: 700; font-family: inherit;
+    transition: 0.3s;
+  }
+  .sidebar-toggle:hover { background: var(--blue); color: #000; box-shadow: 0 0 15px var(--blue); }
+  
+  .brand-mini { font-weight: 700; letter-spacing: 2px; }
+  
+  .section-title {
+    color: var(--gold); font-size: 13px; font-weight: 700; text-transform: uppercase; 
+    letter-spacing: 0.1em; margin: 18px 8px 8px; text-shadow: 0 0 5px var(--gold);
+  }
+  
+  .nav-list { display: flex; flex-direction: column; gap: 6px; }
+  .nav-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px; 
+    cursor: pointer; color: #a1c4e6; border: 1px solid transparent; 
+    transition: 0.2s ease; background: rgba(255,255,255,0.02);
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  }
+  .nav-item:hover { 
+    background: rgba(0, 243, 255, 0.15); border-color: var(--blue); 
+    color: var(--white); box-shadow: inset 0 0 10px rgba(0, 243, 255, 0.2);
+  }
+  .nav-item.active { 
+    background: rgba(0, 243, 255, 0.25); border-color: var(--blue); color: #fff; 
+    box-shadow: 0 0 10px var(--blue), inset 0 0 10px var(--blue);
+  }
+  .nav-icon { width: 22px; text-align: center; flex: 0 0 22px; filter: drop-shadow(0 0 3px currentColor); }
+  .nav-label { font-size: 15px; font-weight: 600; text-transform: uppercase; }
+  
+  .coming-item {
+    display: flex; align-items: center; gap: 10px; padding: 10px 12px; 
+    color: var(--danger); background: rgba(255, 0, 60, 0.05); 
+    border: 1px dashed var(--danger); opacity: 0.7;
+    clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  }
+
+  .main { display: flex; flex-direction: column; min-width: 0; background: url('data:image/svg+xml;utf8,<svg width="40" height="40" xmlns="http://www.w3.org/2000/svg"><path d="M0 0h40v40H0z" fill="none"/><path d="M0 39h40M39 0v40" stroke="rgba(0,243,255,0.05)" stroke-width="1"/></svg>'); }
+  
+  .topbar {
+    background: rgba(4, 9, 20, 0.9); color: #fff; padding: 14px 20px; 
+    border-bottom: 2px solid var(--blue); box-shadow: 0 5px 15px rgba(0, 243, 255, 0.1);
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; 
+    position: sticky; top: 0; z-index: 5; backdrop-filter: blur(5px);
+  }
+  
+  .top-left, .top-right { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .logo { 
+    display: flex; align-items: center; gap: 10px; font-weight: 700; 
+    font-size: 22px; white-space: nowrap; text-transform: uppercase; 
+    letter-spacing: 2px; text-shadow: 0 0 10px var(--blue); color: var(--blue);
+  }
+  .breadcrumb { color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-transform: uppercase;}
+  
+  .lang-select, .avatar, .xp-pill {
+    border: 1px solid var(--blue); background: rgba(0, 243, 255, 0.1); 
+    color: var(--blue); border-radius: 0; padding: 8px 12px; font-family: inherit; font-weight: 600;
+  }
+  .lang-select { appearance: none; outline: none; cursor: pointer; text-transform: uppercase;}
+  .lang-select option { background: var(--navy); color: var(--blue); }
+  
+  .xp-pill { 
+    font-weight: 700; color: var(--gold); border-color: var(--gold); 
+    background: rgba(255, 234, 0, 0.1); box-shadow: 0 0 10px rgba(255, 234, 0, 0.2);
+    animation: xpBounce 2.4s infinite; font-variant-numeric: tabular-nums;
+  }
+  @keyframes xpBounce {
+    0%, 100% { transform: translateY(0); box-shadow: 0 0 5px rgba(255,234,0,0.2); }
+    50% { transform: translateY(-3px); box-shadow: 0 0 15px rgba(255,234,0,0.6); }
+  }
+  
+  .avatar { font-size: 14px; text-transform: uppercase; letter-spacing: 1px; color: #fff; display: flex; align-items: center; gap: 8px;}
+  .avatar::before { content: "●"; color: var(--green); text-shadow: 0 0 5px var(--green); }
+
+  .progress-wrap { padding: 20px 20px 0; }
+  .progress-card {
+    background: var(--surface); border: 1px solid var(--border); 
+    clip-path: var(--clip-angle); padding: 16px 20px; position: relative;
+  }
+  .progress-head { display: flex; justify-content: space-between; gap: 12px; align-items: center; margin-bottom: 10px; }
+  .progress-title { font-weight: 700; text-transform: uppercase; color: var(--blue); letter-spacing: 1px; }
+  .progress-value { color: var(--gold); font-variant-numeric: tabular-nums; font-weight: 700; text-shadow: 0 0 5px var(--gold); }
+  
+  .progress-bar {
+    height: 14px; background: rgba(0, 0, 0, 0.5); border: 1px solid var(--border); 
+    overflow: hidden; position: relative;
+  }
+  .progress-fill {
+    height: 100%; width: 0; background: var(--green); 
+    box-shadow: 0 0 10px var(--green); position: relative; transition: width 0.35s ease;
+  }
+  .progress-fill::after {
+    content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.8), transparent);
+    animation: shimmer 1.5s infinite;
+  }
+  @keyframes shimmer { 100% { transform: translateX(100%); } }
+
+  .content { padding: 20px; display: flex; flex-direction: column; gap: 24px; }
+  .page { display: none; gap: 24px; animation: glitch-in 0.3s ease-out forwards; }
+  .page.active { display: flex; flex-direction: column; }
+  
+  @keyframes glitch-in {
+    0% { opacity: 0; transform: scale(0.98) translateY(10px); filter: hue-rotate(90deg); }
+    100% { opacity: 1; transform: scale(1) translateY(0); filter: hue-rotate(0deg); }
+  }
+
+  .hero {
+    background: linear-gradient(135deg, rgba(0, 243, 255, 0.1), rgba(0,0,0,0.8) 60%, rgba(0, 243, 255, 0.05));
+    color: #fff; padding: 30px; border: 1px solid var(--blue); box-shadow: inset 0 0 20px rgba(0,243,255,0.1);
+    position: relative; overflow: hidden; clip-path: var(--clip-angle);
+  }
+  .hero::before {
+    content: "SYSTEM OP"; position: absolute; right: -20px; top: 10px; 
+    font-size: 100px; font-weight: 900; color: rgba(255,255,255,0.02); line-height: 1;
+  }
+  .hero h1 { margin: 0 0 8px; font-size: 36px; line-height: 1.1; text-transform: uppercase; text-shadow: 0 0 10px rgba(0,243,255,0.5); }
+  .hero p { margin: 0; color: #a1c4e6; max-width: 760px; font-size: 18px; }
+  .hero .tag { 
+    display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 234, 0, 0.15); 
+    border: 1px solid var(--gold); color: var(--gold); padding: 6px 12px; margin-bottom: 12px; 
+    font-size: 14px; font-weight: 700; text-transform: uppercase; box-shadow: 0 0 10px rgba(255,234,0,0.2);
+  }
+  .hero .accent-letter {
+    display: inline-grid; place-items: center; width: 40px; height: 40px; 
+    background: var(--gold); color: #000; font-weight: 900; margin-right: 12px; 
+    box-shadow: 0 0 15px var(--gold);
+  }
+
+  .grid-2 { display: grid; grid-template-columns: 1.2fr .8fr; gap: 20px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  
+  .card {
+    background: rgba(10, 17, 40, 0.85); border: 1px solid var(--border); 
+    clip-path: var(--clip-angle); padding: 24px; transition: 0.2s ease; position: relative;
+  }
+  .card::before {
+    content: ''; position: absolute; top: 0; left: 0; width: 4px; height: 40px; background: var(--blue); box-shadow: 0 0 10px var(--blue);
+  }
+  .card:hover { transform: translateY(-3px); border-color: var(--blue); box-shadow: 0 10px 20px rgba(0, 243, 255, 0.15); }
+  .card h2, .card h3 { margin: 0 0 12px; color: var(--blue); text-transform: uppercase; letter-spacing: 1px; }
+  .card h2 { font-size: 22px; text-shadow: 0 0 5px rgba(0,243,255,0.4); }
+  .card h3 { font-size: 18px; }
+  .muted { color: #8fa8c1; font-size: 16px; }
+  .helper { color: #5c7c99; font-size: 13px; text-transform: uppercase; margin-top: 5px;}
+  
+  .icon-title { display: flex; align-items: center; gap: 12px; margin-bottom: 15px;}
+  .icon-badge {
+    width: 44px; height: 44px; background: rgba(0, 243, 255, 0.1); color: var(--blue); 
+    border: 1px solid var(--blue); display: grid; place-items: center; font-size: 22px; 
+    flex: 0 0 44px; box-shadow: inset 0 0 10px rgba(0,243,255,0.2);
+  }
+  
+  .video-box {
+    min-height: 240px; background: #000; border: 1px solid var(--blue); 
+    display: grid; place-items: center; color: var(--blue); position: relative;
+    box-shadow: inset 0 0 30px rgba(0,243,255,0.1);
+  }
+  .play {
+    width: 60px; height: 60px; display: grid; place-items: center; 
+    background: rgba(0, 243, 255, 0.2); border: 2px solid var(--blue); 
+    color: var(--blue); font-size: 24px; margin: 0 auto 10px; 
+    cursor: pointer; transition: 0.3s; box-shadow: 0 0 15px rgba(0,243,255,0.3);
+  }
+  .play:hover { background: var(--blue); color: #000; box-shadow: 0 0 30px var(--blue); transform: scale(1.1); }
+  
+  .placeholder-img {
+    width: 100%; height: 200px; object-fit: cover; border: 1px solid var(--border); 
+    background: #02050a; filter: sepia(1) hue-rotate(180deg) saturate(3); opacity: 0.8;
+  }
+  
+  .compare { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .compare .mini-card { background: rgba(0,0,0,0.5); border: 1px solid var(--muted); padding: 14px; position: relative;}
+  .mini-title { font-weight: 700; margin-bottom: 10px; color: var(--gold); text-transform: uppercase; letter-spacing: 1px;}
+  
+  .activity {
+    border: 1px solid var(--green); padding: 30px; text-align: center; 
+    background: rgba(57, 255, 20, 0.05); color: var(--green); text-transform: uppercase;
+    box-shadow: inset 0 0 20px rgba(57, 255, 20, 0.1); clip-path: var(--clip-angle);
+  }
+  .activity strong { font-size: 20px; letter-spacing: 2px; text-shadow: 0 0 5px var(--green); }
+  
+  .factory { background: linear-gradient(180deg, rgba(10,17,40,0.9), rgba(0,0,0,0.8)); border-color: var(--gold);}
+  .factory .icon-badge { border-color: var(--gold); color: var(--gold); background: rgba(255,234,0,0.1); box-shadow: inset 0 0 10px rgba(255,234,0,0.2);}
+  .factory h2, .factory h3 { color: var(--gold); text-shadow: 0 0 5px rgba(255,234,0,0.4); }
+  .factory::before { background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+
+  .tips-amber { background: rgba(255, 0, 60, 0.05); border-color: var(--danger); }
+  .tips-amber .icon-badge { background: rgba(255,0,60,0.1); color: var(--danger); border-color: var(--danger); box-shadow: inset 0 0 10px rgba(255,0,60,0.3);}
+  .tips-amber h2, .tips-amber h3 { color: var(--danger); text-shadow: 0 0 5px rgba(255,0,60,0.4);}
+  .tips-amber::before { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
+  
+  .tips-green { background: rgba(57, 255, 20, 0.05); border-color: var(--green); }
+  .tips-green .icon-badge { background: rgba(57,255,20,0.1); color: var(--green); border-color: var(--green); box-shadow: inset 0 0 10px rgba(57,255,20,0.3);}
+  .tips-green h2, .tips-green h3 { color: var(--green); text-shadow: 0 0 5px rgba(57,255,20,0.4);}
+  .tips-green::before { background: var(--green); box-shadow: 0 0 10px var(--green); }
+
+  .tip-list { margin: 0; padding-left: 24px; color: #e0f2fe; }
+  .tip-list li { margin: 10px 0; padding-left: 5px;}
+  .tip-list li::marker { color: inherit; }
+
+  .quiz-option { 
+    display: flex; align-items: flex-start; gap: 12px; padding: 12px 15px; 
+    border: 1px solid var(--border); margin-bottom: 8px; cursor: pointer;
+    background: rgba(0,0,0,0.4); transition: 0.2s;
+  }
+  .quiz-option:hover { background: rgba(0,243,255,0.1); border-color: var(--blue); }
+  .quiz-option input[type="radio"] { accent-color: var(--blue); transform: scale(1.2); margin-top: 3px; cursor: pointer;}
+  
+  .nav-buttons { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 10px;}
+  
+  .btn {
+    border: 1px solid; padding: 12px 24px; font-weight: 700; font-family: inherit; font-size: 16px;
+    cursor: pointer; transition: 0.2s ease; display: inline-flex; align-items: center; gap: 10px;
+    text-transform: uppercase; letter-spacing: 2px; clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  }
+  .btn-primary { background: rgba(0, 243, 255, 0.15); color: var(--blue); border-color: var(--blue); box-shadow: inset 0 0 10px rgba(0,243,255,0.2); }
+  .btn-primary:hover { background: var(--blue); color: #000; box-shadow: 0 0 20px var(--blue); }
+  
+  .btn-secondary { background: transparent; color: var(--muted); border-color: var(--muted); }
+  .btn-secondary:hover:not(:disabled) { border-color: #fff; color: #fff; }
+  .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+  
+  .btn-gold { background: rgba(255, 234, 0, 0.15); color: var(--gold); border-color: var(--gold); box-shadow: inset 0 0 10px rgba(255,234,0,0.2);}
+  .btn-gold:hover { background: var(--gold); color: #000; box-shadow: 0 0 20px var(--gold); }
+  
+  .xp-reward { font-size: 14px; color: var(--green); font-weight: 600; text-transform: uppercase; text-shadow: 0 0 5px rgba(57,255,20,0.4); letter-spacing: 1px;}
+
+  .timwoods-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+  .waste-card {
+    background: rgba(10, 17, 40, 0.8); padding: 24px; color: #fff; position: relative; 
+    border: 1px solid; transition: 0.3s ease; text-align: center; clip-path: var(--clip-angle);
+  }
+  .waste-card:hover { transform: translateY(-5px) scale(1.02); filter: brightness(1.2); }
+  .waste-card .letter {
+    width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; 
+    background: rgba(0,0,0,0.5); font-size: 28px; font-weight: 900; margin: 0 auto 16px;
+    border: 2px solid; text-shadow: 0 0 10px currentColor; box-shadow: inset 0 0 15px currentColor;
+  }
+  .waste-card h3 { text-transform: uppercase; letter-spacing: 1px; margin-top: 0;}
+  .waste-card p { color: #a1c4e6; margin: 8px 0 20px; font-size: 14px; min-height: 60px;}
+  .waste-card button {
+    background: transparent; color: inherit; border: 1px solid currentColor; border-radius: 0; 
+    padding: 10px 16px; font-weight: 700; cursor: pointer; text-transform: uppercase; width: 100%;
+    transition: 0.2s; font-family: inherit; letter-spacing: 1px;
+  }
+  .waste-card button:hover { background: currentColor; color: #000; box-shadow: 0 0 15px currentColor; }
+  
+  .w1 { border-color: #00f3ff; color: #00f3ff; box-shadow: inset 0 0 20px rgba(0,243,255,0.1); }
+  .w2 { border-color: #b026ff; color: #b026ff; box-shadow: inset 0 0 20px rgba(176,38,255,0.1); }
+  .w3 { border-color: #00ffaa; color: #00ffaa; box-shadow: inset 0 0 20px rgba(0,255,170,0.1); }
+  .w4 { border-color: #ff9d00; color: #ff9d00; box-shadow: inset 0 0 20px rgba(255,157,0,0.1); }
+  .w5 { border-color: #ff003c; color: #ff003c; box-shadow: inset 0 0 20px rgba(255,0,60,0.1); }
+  .w6 { border-color: #ffd700; color: #ffd700; box-shadow: inset 0 0 20px rgba(255,215,0,0.1); }
+  .w7 { border-color: #39ff14; color: #39ff14; box-shadow: inset 0 0 20px rgba(57,255,20,0.1); }
+  .w8 { border-color: #0088ff; color: #0088ff; box-shadow: inset 0 0 20px rgba(0,136,255,0.1); }
+
+  .tracker { display: grid; grid-template-columns: repeat(8, 1fr); gap: 12px; }
+  .tracker-pill {
+    background: rgba(0,0,0,0.5); border: 1px solid var(--muted); border-radius: 4px; 
+    padding: 16px; text-align: center; font-weight: 900; color: var(--muted); font-size: 24px;
+    box-shadow: inset 0 0 10px rgba(0,0,0,1); transition: 0.3s;
+  }
+  .tracker-pill.done { 
+    background: rgba(57, 255, 20, 0.1); border-color: var(--green); color: var(--green); 
+    text-shadow: 0 0 10px var(--green); box-shadow: 0 0 10px rgba(57,255,20,0.2), inset 0 0 10px rgba(57,255,20,0.2);
+  }
+
+  .gauge-wrap { display: flex; align-items: center; justify-content: center; position: relative;}
+  .gauge { width: 220px; height: 220px; filter: drop-shadow(0 0 10px currentColor); }
+  .gauge text { font-variant-numeric: tabular-nums; font-family: "Rajdhani"; }
+  
+  .scenario-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+  .scenario { border: 1px solid var(--border); padding: 24px; background: rgba(0,0,0,0.6); position: relative; clip-path: var(--clip-angle);}
+  .scenario.before { border-color: var(--danger); box-shadow: inset 0 0 20px rgba(255,0,60,0.1); }
+  .scenario.before h3 { color: var(--danger); text-shadow: 0 0 5px var(--danger); text-transform: uppercase;}
+  .scenario.after { border-color: var(--green); box-shadow: inset 0 0 20px rgba(57,255,20,0.1); }
+  .scenario.after h3 { color: var(--green); text-shadow: 0 0 5px var(--green); text-transform: uppercase;}
+
+  .summary-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+  .summary-card {
+    background: rgba(10, 17, 40, 0.8); color: #fff; padding: 24px; 
+    border: 1px solid var(--blue); box-shadow: inset 0 0 20px rgba(0,243,255,0.1);
+    text-align: center; clip-path: var(--clip-angle);
+  }
+  .summary-card .label { font-size: 14px; color: var(--blue); text-transform: uppercase; font-weight: 700; letter-spacing: 1px;}
+  .summary-card .value { font-size: 36px; font-weight: 900; font-variant-numeric: tabular-nums; margin-top: 10px; text-shadow: 0 0 10px var(--blue);}
+
+  @media (max-width: 980px){
+    .app { grid-template-columns: 88px 1fr; }
+    .sidebar { padding-inline: 10px; }
+    .brand-mini, .section-title, .nav-label, .coming-label { display: none; }
+    .nav-item { justify-content: center; }
+    .nav-icon { margin-right: 0; }
+    .grid-2, .grid-3, .grid-4, .timwoods-grid, .summary-row { grid-template-columns: 1fr 1fr; }
+    .tracker { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (max-width: 640px){
+    .topbar { padding: 12px; flex-wrap: wrap; }
+    .progress-wrap, .content { padding: 15px; }
+    .grid-2, .grid-3, .grid-4, .compare, .scenario-grid, .timwoods-grid, .summary-row { grid-template-columns: 1fr; }
+    .tracker { grid-template-columns: repeat(2, 1fr); }
+    .hero h1 { font-size: 28px; }
+    .logo span:last-child { display: none; }
+    .breadcrumb { max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar">
+    <button class="sidebar-toggle" id="sidebarToggle" type="button">
+      <span class="brand-mini">SYSTEM</span>
+      <span>☰</span>
+    </button>
+
+    <div class="section-title">5S PROTOCOL</div>
+    <div class="nav-list">
+      <div class="nav-item active" data-page="sort"><span class="nav-icon">🗂️</span><span class="nav-label">Sort (Seiri)</span></div>
+      <div class="nav-item" data-page="set-in-order"><span class="nav-icon">📍</span><span class="nav-label">Set in Order</span></div>
+      <div class="nav-item" data-page="shine"><span class="nav-icon">✨</span><span class="nav-label">Shine (Seiso)</span></div>
+      <div class="nav-item" data-page="standardize"><span class="nav-icon">📋</span><span class="nav-label">Standardize</span></div>
+      <div class="nav-item" data-page="sustain"><span class="nav-icon">🏆</span><span class="nav-label">Sustain</span></div>
+    </div>
+
+    <div class="section-title">TIMWOODS TARGETS</div>
+    <div class="nav-list">
+      <div class="nav-item" data-page="timwoods-overview"><span class="nav-icon">🎯</span><span class="nav-label">MISSION MAP</span></div>
+      <div class="nav-item" data-page="waste-transport"><span class="nav-icon">🚚</span><span class="nav-label">T - Transport</span></div>
+      <div class="nav-item" data-page="waste-inventory"><span class="nav-icon">📦</span><span class="nav-label">I - Inventory</span></div>
+      <div class="nav-item" data-page="waste-motion"><span class="nav-icon">🔄</span><span class="nav-label">M - Motion</span></div>
+      <div class="nav-item" data-page="waste-waiting"><span class="nav-icon">⏳</span><span class="nav-label">W - Waiting</span></div>
+      <div class="nav-item" data-page="waste-overproduction"><span class="nav-icon">📈</span><span class="nav-label">O - Overprod</span></div>
+      <div class="nav-item" data-page="waste-overprocessing"><span class="nav-icon">🔍</span><span class="nav-label">O - Overproc</span></div>
+      <div class="nav-item" data-page="waste-defects"><span class="nav-icon">❌</span><span class="nav-label">D - Defects</span></div>
+      <div class="nav-item" data-page="waste-skills"><span class="nav-icon">🧠</span><span class="nav-label">S - Skills</span></div>
+    </div>
+
+    <div class="section-title">LOCKED MISSIONS</div>
+    <div class="nav-list">
+      <div class="coming-item"><span class="nav-icon">🔒</span><span class="coming-label">Mura</span></div>
+      <div class="coming-item"><span class="nav-icon">🔒</span><span class="coming-label">Muri</span></div>
+      <div class="coming-item"><span class="nav-icon">🔒</span><span class="coming-label">Kaizen</span></div>
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <div class="top-left">
+        <div class="logo"><span class="sun">⚙️</span><span>RIL_NEXUS // SOLAR_LEAN</span></div>
+        <div class="breadcrumb" id="breadcrumb">INIT / 5S PROTOCOL / SORT (SEIRI)</div>
+      </div>
+      <div class="top-right">
+        <select class="lang-select" aria-label="Language selector">
+          <option>ENG</option>
+          <option>HIN</option>
+          <option>GUJ</option>
+        </select>
+        <div class="xp-pill" id="xpCounter">⚡ 0 XP</div>
+        <div class="avatar" title="Player ID">[ PLAYER: Chetan Nagar | RANK: GET ]</div>
+      </div>
+    </header>
+
+    <div class="progress-wrap">
+      <div class="progress-card">
+        <div class="progress-head">
+          <div class="progress-title">MISSION PROGRESS</div>
+          <div class="progress-value" id="progressText">0%</div>
+        </div>
+        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+      </div>
+    </div>
+
+    <section class="content">
+      <!-- SORT -->
+      <div class="page active" id="sort">
+        <div class="hero">
+          <div class="tag">🗂️ 5S PROTOCOL</div>
+          <h1>SORT <span style="color:var(--gold)">(SEIRI)</span></h1>
+          <p>Separate what is needed from what is not. Keep the solar module robotics assembly zone clear of interference.</p>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="video-box">
+              <div style="text-align:center">
+                <div class="play">▶</div>
+                <div style="font-weight:700">FEED OFFLINE</div>
+                <div class="helper">Awaiting surveillance link</div>
+              </div>
+            </div>
+          </div>
+          <div class="card">
+            <div class="icon-title"><div class="icon-badge">🔧</div><h2>SYSTEM DATA</h2></div>
+            <p class="muted">Sorting eliminates unneeded items from the workspace, preventing clutter that can interfere with automated guided vehicles (AGVs) and robotic stringers.</p>
+          </div>
+        </div>
+        <div class="card">
+          <h2>VISUAL ANALYSIS</h2>
+          <div class="compare">
+            <div class="mini-card">
+              <div class="mini-title" style="color:var(--danger)">BEFORE</div>
+              <img class="placeholder-img" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='360'><rect width='600' height='360' fill='%23111'/><text x='300' y='180' fill='%23ff003c' font-family='sans-serif' font-size='24' text-anchor='middle'>CLUTTER DETECTED</text></svg>" alt="Before">
+            </div>
+            <div class="mini-card">
+              <div class="mini-title" style="color:var(--green)">AFTER</div>
+              <img class="placeholder-img" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='360'><rect width='600' height='360' fill='%23111'/><text x='300' y='180' fill='%2339ff14' font-family='sans-serif' font-size='24' text-anchor='middle'>ZONE OPTIMIZED</text></svg>" alt="After">
+            </div>
+          </div>
+        </div>
+        <div class="activity">⚙️ <strong>INTERACTIVE SEQUENCE PENDING...</strong><div class="helper">Initiate sorting minigame to proceed</div></div>
+        <div class="grid-2">
+          <div class="card factory">
+            <div class="icon-title"><div class="icon-badge">🏭</div><h3>RIL CELL DATA</h3></div>
+            <p class="muted">In automated module manufacturing, 'Sort' means red-tagging and removing obsolete framing jigs, damaged EVA rolls, and defective suction cups from the active robot perimeter.</p>
+          </div>
+          <div class="card tips-amber">
+            <div class="icon-title"><div class="icon-badge">💡</div><h3>TACTICAL ADVICE</h3></div>
+            <ul class="tip-list">
+              <li>Utilize a "Red Tag" holding area for unneeded components.</li>
+              <li>Keep AGV pathways entirely clear of temporary storage.</li>
+              <li>Perform a strict 5-minute sweep before shift handover.</li>
+            </ul>
+          </div>
+        </div>
+        <div class="card">
+          <h2>KNOWLEDGE VERIFICATION</h2>
+          <div class="muted" style="margin-bottom:10px">Query: Which item should remain inside the active robotic stringer cell?</div>
+          <label class="quiz-option"><input type="radio" name="quiz-sort"> <span>A damaged flux pen from yesterday's shift.</span></label>
+          <label class="quiz-option"><input type="radio" name="quiz-sort"> <span>The standard operating procedure (SOP) binder.</span></label>
+          <label class="quiz-option"><input type="radio" name="quiz-sort"> <span>Extra framing aluminum for next week's batch.</span></label>
+        </div>
+        <div class="nav-buttons">
+          <button class="btn btn-secondary" type="button" disabled>← PREVIOUS</button>
+          <div class="xp-reward">REWARD: +10 XP</div>
+          <button class="btn btn-primary next-btn" type="button" data-next="set-in-order" data-xp="10">LEVEL UP →</button>
+        </div>
+      </div>
+
+      <!-- SET IN ORDER -->
+      <div class="page" id="set-in-order">
+        <div class="hero">
+          <div class="tag">📍 5S PROTOCOL</div>
+          <h1>SET IN ORDER <span style="color:var(--gold)">(SEITON)</span></h1>
+          <p>Arrange tools and materials logically. "A place for everything, and everything in its place."</p>
+        </div>
+        <div class="grid-2">
+          <div class="card"><div class="video-box"><div style="text-align:center"><div class="play">▶</div><div style="font-weight:700">FEED OFFLINE</div></div></div></div>
+          <div class="card"><div class="icon-title"><div class="icon-badge">📍</div><h2>SYSTEM DATA</h2></div><p class="muted">Once unneeded items are gone, arrange remaining tools ergonomically. This eliminates motion waste and searching time during critical machine maintenance.</p></div>
+        </div>
+        <div class="card"><h2>VISUAL ANALYSIS</h2><div class="compare"><div class="mini-card"><div class="mini-title" style="color:var(--danger)">BEFORE</div><img class="placeholder-img" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='360'><rect width='600' height='360' fill='%23111'/><text x='300' y='180' fill='%23ff003c' font-family='sans-serif' font-size='24' text-anchor='middle'>CHAOTIC LAYOUT</text></svg>" alt="Before"></div><div class="mini-card"><div class="mini-title" style="color:var(--green)">AFTER</div><img class="placeholder-img" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='360'><rect width='600' height='360' fill='%23111'/><text x='300' y='180' fill='%2339ff14' font-family='sans-serif' font-size='24' text-anchor='middle'>SHADOW BOARD ENGAGED</text></svg>" alt="After"></div></div></div>
+        <div class="activity">⚙️ <strong>INTERACTIVE SEQUENCE PENDING...</strong><div class="helper">Initiate matching minigame to proceed</div></div>
+        <div class="grid-2">
+          <div class="card factory"><div class="icon-title"><div class="icon-badge">🏭</div><h3>RIL CELL DATA</h3></div><p class="muted">Implement shadow boards for hex keys and calibration tools near the laminator. Floor taping ensures material trolleys dock perfectly for robotic arm pickup.</p></div>
+          <div class="card tips-amber"><div class="icon-title"><div class="icon-badge">💡</div><h3>TACTICAL ADVICE</h3></div><ul class="tip-list"><li>Color-code zones (e.g., Green for OK materials, Red for Quarantine).</li><li>Store heavy tooling between knee and shoulder height.</li><li>Label shelves clearly with max capacity.</li></ul></div>
+        </div>
+        <div class="card"><h2>KNOWLEDGE VERIFICATION</h2><div class="muted" style="margin-bottom:10px">Query: What is the primary objective of Seiton?</div><label class="quiz-option"><input type="radio" name="quiz-set"> <span>To clean the workstation deeply.</span></label><label class="quiz-option"><input type="radio" name="quiz-set"> <span>To organize necessary items for instant retrieval.</span></label><label class="quiz-option"><input type="radio" name="quiz-set"> <span>To enforce audits.</span></label></div>
+        <div class="nav-buttons"><button class="btn btn-secondary prev-btn" type="button" data-prev="sort">← PREVIOUS</button><div class="xp-reward">REWARD: +10 XP</div><button class="btn btn-primary next-btn" type="button" data-next="shine" data-xp="10">LEVEL UP →</button></div>
+      </div>
+
+      <!-- SHINE -->
+      <div class="page" id="shine">
+        <div class="hero">
+          <div class="tag">✨ 5S PROTOCOL</div>
+          <h1>SHINE <span style="color:var(--gold)">(SEISO)</span></h1>
+          <p>Clean to inspect. Keep solar manufacturing equipment spotless to detect micro-cracks, oil leaks, or misalignment early.</p>
+        </div>
+        <div class="grid-2">
+          <div class="card"><div class="video-box"><div style="text-align:center"><div class="play">▶</div><div style="font-weight:700">FEED OFFLINE</div></div></div></div>
+          <div class="card"><div class="icon-title"><div class="icon-badge">✨</div><h2>SYSTEM DATA</h2></div><p class="muted">Cleaning is a form of inspection. By wiping down machinery, technicians spot loose bolts, frayed sensor wires, or debris that could damage delicate solar cells.</p></div>
+        </div>
+        <div class="card"><h2>VISUAL ANALYSIS</h2><div class="compare"><div class="mini-card"><div class="mini-title" style="color:var(--danger)">BEFORE</div><img class="placeholder-img" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='360'><rect width='600' height='360' fill='%23111'/><text x='300' y='180' fill='%23ff003c' font-family='sans-serif' font-size='24' text-anchor='middle'>DEBRIS DETECTED</text></svg>" alt="Before"></div><div class="mini-card"><div class="mini-title" style="color:var(--green)">AFTER</div><img class="placeholder-img" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='360'><rect width='600' height='360' fill='%23111'/><text x='300' y='180' fill='%2339ff14' font-family='sans-serif' font-size='24' text-anchor='middle'>EQUIPMENT PRISTINE</text></svg>" alt="After"></div></div></div>
+        <div class="activity">⚙️ <strong>INTERACTIVE SEQUENCE PENDING...</strong><div class="helper">Initiate anomaly scan minigame</div></div>
+        <div class="grid-2">
+          <div class="card factory"><div class="icon-title"><div class="icon-badge">🏭</div><h3>RIL CELL DATA</h3></div><p class="muted">Dust on the Electroluminescence (EL) tester camera can cause false defect readings. Regular shining prevents ghost defects and ensures robot suction pads grip glass securely.</p></div>
+          <div class="card tips-amber"><div class="icon-title"><div class="icon-badge">💡</div><h3>TACTICAL ADVICE</h3></div><ul class="tip-list"><li>Integrate cleaning into daily TPM routines.</li><li>Find the *source* of dirt/oil, don't just wipe it.</li><li>Use correct ESD-safe materials for electronic zones.</li></ul></div>
+        </div>
+        <div class="card"><h2>KNOWLEDGE VERIFICATION</h2><div class="muted" style="margin-bottom:10px">Query: Why is 'Shine' considered an inspection?</div><label class="quiz-option"><input type="radio" name="quiz-shine"> <span>It makes the factory look nice for tours.</span></label><label class="quiz-option"><input type="radio" name="quiz-shine"> <span>While cleaning, operators touch the machine and spot early signs of wear/failure.</span></label><label class="quiz-option"><input type="radio" name="quiz-shine"> <span>It burns calories.</span></label></div>
+        <div class="nav-buttons"><button class="btn btn-secondary prev-btn" type="button" data-prev="set-in-order">← PREVIOUS</button><div class="xp-reward">REWARD: +10 XP</div><button class="btn btn-primary next-btn" type="button" data-next="standardize" data-xp="10">LEVEL UP →</button></div>
+      </div>
+
+      <!-- STANDARDIZE -->
+      <div class="page" id="standardize">
+        <div class="hero">
+          <div class="tag">📋 5S PROTOCOL</div>
+          <h1>STANDARDIZE <span style="color:var(--gold)">(SEIKETSU)</span></h1>
+          <p>Lock in the first 3S. Establish protocols so any deviation from the optimal state is immediately obvious.</p>
+        </div>
+        <div class="grid-2">
+          <div class="card"><div class="video-box"><div style="text-align:center"><div class="play">▶</div><div style="font-weight:700">FEED OFFLINE</div></div></div></div>
+          <div class="card"><div class="icon-title"><div class="icon-badge">📋</div><h2>SYSTEM DATA</h2></div><p class="muted">Standardization turns isolated cleanups into a rigorous system. Using visual controls, check-sheets, and color codes ensures anyone can operate the cell safely and correctly.</p></div>
+        </div>
+        <div class="card"><h2>VISUAL ANALYSIS</h2><div class="compare"><div class="mini-card"><div class="mini-title" style="color:var(--danger)">BEFORE</div><img class="placeholder-img" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='360'><rect width='600' height='360' fill='%23111'/><text x='300' y='180' fill='%23ff003c' font-family='sans-serif' font-size='24' text-anchor='middle'>INCONSISTENT PROCESS</text></svg>" alt="Before"></div><div class="mini-card"><div class="mini-title" style="color:var(--green)">AFTER</div><img class="placeholder-img" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='360'><rect width='600' height='360' fill='%23111'/><text x='300' y='180' fill='%2339ff14' font-family='sans-serif' font-size='24' text-anchor='middle'>SOP ESTABLISHED</text></svg>" alt="After"></div></div></div>
+        <div class="activity">⚙️ <strong>INTERACTIVE SEQUENCE PENDING...</strong><div class="helper">Initiate logic puzzle to proceed</div></div>
+        <div class="grid-2">
+          <div class="card factory"><div class="icon-title"><div class="icon-badge">🏭</div><h3>RIL CELL DATA</h3></div><p class="muted">Mounting a Visual SOP right at the junction box framing station ensures Shift A and Shift B apply the exact same torque, maintaining module quality and weather sealing.</p></div>
+          <div class="card tips-amber"><div class="icon-title"><div class="icon-badge">💡</div><h3>TACTICAL ADVICE</h3></div><ul class="tip-list"><li>Use pictures instead of dense text.</li><li>Set specific times for 5S tasks (e.g., last 5 mins of shift).</li><li>Designate clear zone owners.</li></ul></div>
+        </div>
+        <div class="card"><h2>KNOWLEDGE VERIFICATION</h2><div class="muted" style="margin-bottom:10px">Query: What is a strong visual standard?</div><label class="quiz-option"><input type="radio" name="quiz-standardize"> <span>A 50-page manual in the supervisor's office.</span></label><label class="quiz-option"><input type="radio" name="quiz-standardize"> <span>A color-coded gauge dial where the green zone means "Safe Operation".</span></label><label class="quiz-option"><input type="radio" name="quiz-standardize"> <span>Word-of-mouth instructions.</span></label></div>
+        <div class="nav-buttons"><button class="btn btn-secondary prev-btn" type="button" data-prev="shine">← PREVIOUS</button><div class="xp-reward">REWARD: +10 XP</div><button class="btn btn-primary next-btn" type="button" data-next="sustain" data-xp="10">LEVEL UP →</button></div>
+      </div>
+
+      <!-- SUSTAIN -->
+      <div class="page" id="sustain">
+        <div class="hero">
+          <div class="tag">🏆 5S PROTOCOL</div>
+          <h1>SUSTAIN <span style="color:var(--gold)">(SHITSUKE)</span></h1>
+          <p>Maintain discipline. Form habits to ensure the 5S system runs flawlessly without constant supervision.</p>
+        </div>
+        <div class="grid-2">
+          <div class="card"><div class="video-box"><div style="text-align:center"><div class="play">▶</div><div style="font-weight:700">FEED OFFLINE</div></div></div></div>
+          <div class="card"><div class="icon-title"><div class="icon-badge">🏆</div><h2>SYSTEM DATA</h2></div><p class="muted">Sustain is the hardest phase. It requires self-discipline, routine audits, leadership engagement, and a commitment to continuous improvement across the plant.</p></div>
+        </div>
+        <div class="card"><h2>VISUAL ANALYSIS</h2><div class="compare"><div class="mini-card"><div class="mini-title" style="color:var(--danger)">BEFORE</div><img class="placeholder-img" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='360'><rect width='600' height='360' fill='%23111'/><text x='300' y='180' fill='%23ff003c' font-family='sans-serif' font-size='24' text-anchor='middle'>ENTROPY TAKING OVER</text></svg>" alt="Before"></div><div class="mini-card"><div class="mini-title" style="color:var(--green)">AFTER</div><img class="placeholder-img" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='600' height='360'><rect width='600' height='360' fill='%23111'/><text x='300' y='180' fill='%2339ff14' font-family='sans-serif' font-size='24' text-anchor='middle'>AUDIT SCORE 100%</text></svg>" alt="After"></div></div></div>
+        <div class="activity">⚙️ <strong>INTERACTIVE SEQUENCE PENDING...</strong><div class="helper">Initiate audit minigame to proceed</div></div>
+        <div class="grid-2">
+          <div class="card factory"><div class="icon-title"><div class="icon-badge">🏭</div><h3>RIL CELL DATA</h3></div><p class="muted">A weekly cross-departmental walk. The automation GET reviews the robotic cell, scoring it against a visual standard board, and team achievements are publicly displayed.</p></div>
+          <div class="card tips-amber"><div class="icon-title"><div class="icon-badge">💡</div><h3>TACTICAL ADVICE</h3></div><ul class="tip-list"><li>Conduct random, positive 5S audits.</li><li>Train new hires on 5S Day 1.</li><li>Don't punish failure; fix the system allowing it.</li></ul></div>
+        </div>
+        <div class="card"><h2>KNOWLEDGE VERIFICATION</h2><div class="muted" style="margin-bottom:10px">Query: How is 'Sustain' primarily achieved?</div><label class="quiz-option"><input type="radio" name="quiz-sustain"> <span>By hiring an outside cleaning crew.</span></label><label class="quiz-option"><input type="radio" name="quiz-sustain"> <span>Through leadership commitment, operator discipline, and routine audits.</span></label><label class="quiz-option"><input type="radio" name="quiz-sustain"> <span>By doing 5S once a year before an inspection.</span></label></div>
+        <div class="nav-buttons"><button class="btn btn-secondary prev-btn" type="button" data-prev="standardize">← PREVIOUS</button><div class="xp-reward">REWARD: +10 XP</div><button class="btn btn-primary next-btn" type="button" data-next="timwoods-overview" data-xp="10">ENTER TIMWOODS MAP →</button></div>
+      </div>
+
+      <!-- TIMWOODS OVERVIEW -->
+      <div class="page" id="timwoods-overview">
+        <div class="hero">
+          <div class="tag">🎯 TIMWOODS PROTOCOL</div>
+          <h1>TIMWOODS — 8 WASTES OF LEAN</h1>
+          <p>Identify and neutralize the eight process inefficiencies draining throughput in the solar automation sector.</p>
+        </div>
+        <div class="summary-row">
+          <div class="summary-card"><div class="label">TARGET CATEGORIES</div><div class="value">8</div></div>
+          <div class="summary-card"><div class="label">MODULES CLEARED</div><div class="value">5</div></div>
+          <div class="summary-card"><div class="label">XP ACCUMULATED</div><div class="value" id="overviewXp" style="color:var(--gold);">0 XP</div></div>
+        </div>
+        <div class="timwoods-grid">
+          <div class="waste-card w1"><div class="letter">T</div><h3>Transport</h3><p>Unnecessary movement of glass and frames.</p><button type="button" data-go="waste-transport">INITIATE →</button></div>
+          <div class="waste-card w2"><div class="letter">I</div><h3>Inventory</h3><p>Excess stock / WIP causing bottleneck.</p><button type="button" data-go="waste-inventory">INITIATE →</button></div>
+          <div class="waste-card w3"><div class="letter">M</div><h3>Motion</h3><p>Extra walking/reaching by technicians.</p><button type="button" data-go="waste-motion">INITIATE →</button></div>
+          <div class="waste-card w4"><div class="letter">W</div><h3>Waiting</h3><p>Robot/Operator idle delays.</p><button type="button" data-go="waste-waiting">INITIATE →</button></div>
+          <div class="waste-card w5"><div class="letter">O</div><h3>Overprod</h3><p>Making more modules than requested.</p><button type="button" data-go="waste-overproduction">INITIATE →</button></div>
+          <div class="waste-card w6"><div class="letter">O</div><h3>Overproc</h3><p>Redundant checks adding zero value.</p><button type="button" data-go="waste-overprocessing">INITIATE →</button></div>
+          <div class="waste-card w7"><div class="letter">D</div><h3>Defects</h3><p>Micro-cracks, soldering errors, scrap.</p><button type="button" data-go="waste-defects">INITIATE →</button></div>
+          <div class="waste-card w8"><div class="letter">S</div><h3>Skills</h3><p>Underutilizing engineering talent.</p><button type="button" data-go="waste-skills">INITIATE →</button></div>
+        </div>
+        <div class="card">
+          <h2>MISSION PROGRESSION</h2>
+          <div class="tracker" id="tracker"></div>
+        </div>
+        <div class="card">
+          <div class="icon-title"><div class="icon-badge">⚡</div><h2>STRATEGIC IMPORTANCE</h2></div>
+          <p class="muted">Neutralizing TIMWOODS anomalies directly increases throughput, enhances automation reliability, and drops cycle time metrics across the module assembly line.</p>
+        </div>
+      </div>
+
+      <!-- Auto-Generated Waste Pages will be injected here -->
+      <div class="page" id="waste-transport"></div>
+      <div class="page" id="waste-inventory"></div>
+      <div class="page" id="waste-motion"></div>
+      <div class="page" id="waste-waiting"></div>
+      <div class="page" id="waste-overproduction"></div>
+      <div class="page" id="waste-overprocessing"></div>
+      <div class="page" id="waste-defects"></div>
+      <div class="page" id="waste-skills"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+  const wasteConfigs = [
+    {id:'waste-transport', letter:'T', name:'Transport', icon:'🚚', tagline:'Eliminate excess material routing across the plant floor.', percent:62, color:'var(--blue)', prev:'timwoods-overview', next:'waste-inventory'},
+    {id:'waste-inventory', letter:'I', name:'Inventory', icon:'📦', tagline:'Control WIP buffer zones to prevent layout gridlock.', percent:58, color:'#b026ff', prev:'waste-transport', next:'waste-motion'},
+    {id:'waste-motion', letter:'M', name:'Motion', icon:'🔄', tagline:'Optimize ergonomics and physical movements within the cell.', percent:54, color:'#00ffaa', prev:'waste-inventory', next:'waste-waiting'},
+    {id:'waste-waiting', letter:'W', name:'Waiting', icon:'⏳', tagline:'Synchronize cycle times to eliminate machine and human idle states.', percent:67, color:'#ff9d00', prev:'waste-motion', next:'waste-overproduction'},
+    {id:'waste-overproduction', letter:'O', name:'Overproduction', icon:'📈', tagline:'Halt batch-and-queue mentalities. Shift to pull-system metrics.', percent:71, color:'var(--danger)', prev:'waste-waiting', next:'waste-overprocessing'},
+    {id:'waste-overprocessing', letter:'O', name:'Overprocessing', icon:'🔍', tagline:'Remove redundant QA gates that hardware vision systems already cover.', percent:49, color:'var(--gold)', prev:'waste-overproduction', next:'waste-defects'},
+    {id:'waste-defects', letter:'D', name:'Defects', icon:'❌', tagline:'Achieve zero-defect targeting in lamination and framing.', percent:76, color:'var(--green)', prev:'waste-overprocessing', next:'waste-skills'},
+    {id:'waste-skills', letter:'S', name:'Skills', icon:'🧠', tagline:'Deploy engineering minds toward continuous system enhancement.', percent:45, color:'#0088ff', prev:'waste-defects', next:null}
+  ];
+
+  function gaugeSVG(percent, color){
+    const r = 64, c = 2 * Math.PI * r, dash = c * percent / 100;
+    return `
+      <svg class="gauge" style="color:${color}" viewBox="0 0 180 180" aria-label="Impact meter ${percent}%">
+        <circle cx="90" cy="90" r="${r}" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="14"></circle>
+        <circle cx="90" cy="90" r="${r}" fill="none" stroke="currentColor" stroke-width="14" stroke-linecap="round"
+          stroke-dasharray="${dash} ${c-dash}" transform="rotate(-90 90 90)"></circle>
+        <text x="90" y="84" text-anchor="middle" font-size="14" fill="#a1c4e6" letter-spacing="1">THREAT LEVEL</text>
+        <text x="90" y="108" text-anchor="middle" font-size="28" font-weight="700" fill="currentColor">${percent}%</text>
+      </svg>`;
+  }
+
+  function wastePageHTML(cfg){
+    return `
+      <div class="hero">
+        <div class="tag" style="color:${cfg.color}; border-color:${cfg.color}; box-shadow: 0 0 10px ${cfg.color}44;">${cfg.icon} ANOMALY DETECTED</div>
+        <h1><span class="accent-letter" style="background:${cfg.color}; box-shadow: 0 0 15px ${cfg.color};">${cfg.letter}</span>${cfg.name}</h1>
+        <p>${cfg.tagline}</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="icon-title"><div class="icon-badge" style="color:${cfg.color}; border-color:${cfg.color}">${cfg.icon}</div><h2>SYSTEM DATA</h2></div>
+          <p class="muted">Technical definition of ${cfg.name}. In Lean logic, this represents non-value-adding activity that absorbs resources but provides no structural benefit to the end product.</p>
+        </div>
+        <div class="card factory">
+          <div class="icon-title"><div class="icon-badge">🏭</div><h2>RIL CELL DATA</h2></div>
+          <p class="muted">In automated solar module stringing and layup, ${cfg.name.toLowerCase()} threatens overall OEE metrics. Action required to restructure pathways.</p>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <div class="icon-title"><div class="icon-badge">🔍</div><h3>VISUAL SCAN</h3></div>
+          <p class="muted">Utilize visual cues to spot ${cfg.name.toLowerCase()} waste. Analyze robot cycle delays, material stack heights, and operator traversal maps.</p>
+        </div>
+        <div class="card">
+          <div class="video-box">
+            <div style="text-align:center">
+              <div class="play">▶</div>
+              <div style="font-weight:700">FEED PENDING</div>
+              <div class="helper">Awaiting security clearance</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="scenario-grid">
+        <div class="scenario before">
+          <h3>BEFORE STATE</h3>
+          <p class="muted">High severity of ${cfg.name.toLowerCase()} waste creating critical bottlenecks in the line architecture.</p>
+        </div>
+        <div class="scenario after">
+          <h3>AFTER OPTIMIZATION</h3>
+          <p class="muted">Flow stabilized. ${cfg.name.toLowerCase()} eliminated via Lean counter-measures.</p>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="card" style="display:flex; flex-direction:column; align-items:center;">
+          <h2>IMPACT ANALYSIS</h2>
+          <div class="gauge-wrap">${gaugeSVG(cfg.percent, cfg.color)}</div>
+        </div>
+        <div class="card">
+          <h2>NEUTRALIZE ANOMALY</h2>
+          <div class="activity">🎯 <strong>SIMULATION LOCKED</strong><div class="helper">Stand by for interactive deployment</div></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>KNOWLEDGE VERIFICATION</h2>
+        <div class="muted" style="margin-bottom:10px">Query 1: Identify the symptom of ${cfg.name.toLowerCase()} in a robotic cell.</div>
+        <label class="quiz-option"><input type="radio" name="${cfg.id}-q1"> <span>Data option Alpha</span></label>
+        <label class="quiz-option"><input type="radio" name="${cfg.id}-q1"> <span>Data option Beta</span></label>
+        <div class="muted" style="margin:14px 0 10px">Query 2: Select optimal counter-measure.</div>
+        <label class="quiz-option"><input type="radio" name="${cfg.id}-q2"> <span>Execute counter-measure X</span></label>
+        <label class="quiz-option"><input type="radio" name="${cfg.id}-q2"> <span>Execute counter-measure Y</span></label>
+      </div>
+      <div class="grid-2">
+        <div class="card tips-green">
+          <div class="icon-title"><div class="icon-badge">✅</div><h3>OPTIMIZATION TACTICS</h3></div>
+          <ul class="tip-list">
+            <li>Algorithm tweak 1 for ${cfg.name.toLowerCase()}.</li>
+            <li>Hardware modification to resolve issue.</li>
+            <li>SOP revision for sustained performance.</li>
+          </ul>
+        </div>
+        <div class="card case-study">
+          <div class="icon-title"><div class="icon-badge" style="color:var(--blue); border-color:var(--blue)">📊</div><h3>ARCHIVE DATA</h3></div>
+          <p class="muted">Log entry 842: Team eliminated ${cfg.name.toLowerCase()} waste leading to a 12% cycle time reduction.</p>
+        </div>
+      </div>
+      <div class="nav-buttons">
+        <button class="btn btn-secondary prev-btn" type="button" data-prev="${cfg.prev}">← PREVIOUS</button>
+        <div class="xp-reward">REWARD: +15 XP</div>
+        ${cfg.next ? `<button class="btn btn-primary next-btn" type="button" data-next="${cfg.next}" data-xp="15">LEVEL UP →</button>` : `<button class="btn btn-gold next-btn" type="button" data-next="sort" data-xp="15">MISSION COMPLETE →</button>`}
+      </div>
+    `;
+  }
+
+  wasteConfigs.forEach(cfg => {
+    const el = document.getElementById(cfg.id);
+    if(el) el.innerHTML = wastePageHTML(cfg);
+  });
+
+  const pageTitles = {
+    'sort':'INIT / 5S PROTOCOL / SORT (SEIRI)',
+    'set-in-order':'INIT / 5S PROTOCOL / SET IN ORDER',
+    'shine':'INIT / 5S PROTOCOL / SHINE (SEISO)',
+    'standardize':'INIT / 5S PROTOCOL / STANDARDIZE',
+    'sustain':'INIT / 5S PROTOCOL / SUSTAIN',
+    'timwoods-overview':'INIT / TIMWOODS / MISSION MAP',
+    'waste-transport':'INIT / TIMWOODS / TRANSPORT',
+    'waste-inventory':'INIT / TIMWOODS / INVENTORY',
+    'waste-motion':'INIT / TIMWOODS / MOTION',
+    'waste-waiting':'INIT / TIMWOODS / WAITING',
+    'waste-overproduction':'INIT / TIMWOODS / OVERPRODUCTION',
+    'waste-overprocessing':'INIT / TIMWOODS / OVERPROCESSING',
+    'waste-defects':'INIT / TIMWOODS / DEFECTS',
+    'waste-skills':'INIT / TIMWOODS / SKILLS'
+  };
+
+  const progressMap = {
+    'sort':7,'set-in-order':14,'shine':21,'standardize':28,'sustain':35,
+    'timwoods-overview':43,'waste-transport':50,'waste-inventory':57,'waste-motion':64,
+    'waste-waiting':71,'waste-overproduction':78,'waste-overprocessing':85,'waste-defects':92,'waste-skills':100
+  };
+
+  const trackerLetters = [
+    {id:'waste-transport', label:'T'},
+    {id:'waste-inventory', label:'I'},
+    {id:'waste-motion', label:'M'},
+    {id:'waste-waiting', label:'W'},
+    {id:'waste-overproduction', label:'O'},
+    {id:'waste-overprocessing', label:'O'},
+    {id:'waste-defects', label:'D'},
+    {id:'waste-skills', label:'S'}
+  ];
+
+  let xp = 0;
+  const completed = new Set();
+
+  const pages = document.querySelectorAll('.page');
+  const navItems = document.querySelectorAll('.nav-item');
+  const breadcrumb = document.getElementById('breadcrumb');
+  const progressFill = document.getElementById('progressFill');
+  const progressText = document.getElementById('progressText');
+  const xpCounter = document.getElementById('xpCounter');
+  const overviewXp = document.getElementById('overviewXp');
+  const tracker = document.getElementById('tracker');
+
+  function renderTracker(){
+    if(!tracker) return;
+    tracker.innerHTML = trackerLetters.map(item => {
+      const done = completed.has(item.id) ? 'done' : '';
+      return `<div class="tracker-pill ${done}">${item.label}</div>`;
+    }).join('');
+  }
+
+  function updateXP(){
+    xpCounter.textContent = `⚡ ${xp} XP`;
+    if(overviewXp) overviewXp.textContent = `${xp} XP`;
+  }
+
+  function setProgress(pageId){
+    const val = progressMap[pageId] || 0;
+    progressFill.style.width = val + '%';
+    progressText.textContent = val + '%';
+  }
+
+  function showPage(pageId){
+    pages.forEach(p => p.classList.toggle('active', p.id === pageId));
+    navItems.forEach(item => item.classList.toggle('active', item.dataset.page === pageId));
+    breadcrumb.textContent = pageTitles[pageId] || 'SYSTEM LOG';
+    setProgress(pageId);
+    renderTracker();
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+
+  document.addEventListener('click', (e) => {
+    const nav = e.target.closest('.nav-item');
+    if(nav){
+      showPage(nav.dataset.page);
+    }
+
+    const go = e.target.closest('[data-go]');
+    if(go){
+      showPage(go.dataset.go);
+    }
+
+    const next = e.target.closest('.next-btn');
+    if(next){
+      const current = document.querySelector('.page.active');
+      if(current && !completed.has(current.id)){
+        completed.add(current.id);
+        xp += Number(next.dataset.xp || 0);
+        updateXP();
+        renderTracker();
+      }
+      const target = next.dataset.next;
+      if(target) showPage(target);
+    }
+
+    const prev = e.target.closest('.prev-btn');
+    if(prev && prev.dataset.prev){
+      showPage(prev.dataset.prev);
+    }
+  });
+
+  document.getElementById('sidebarToggle').addEventListener('click', () => {
+    document.getElementById('sidebar').classList.toggle('collapsed');
+  });
+
+  renderTracker();
+  updateXP();
+  setProgress('sort');
+</script>
+</body>
+</html>
